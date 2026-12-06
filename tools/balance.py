@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-数值平衡补丁（v3 / v4 / v5）—— 可复现生成脚本
+数值平衡补丁（v3 / v4 / v5 / v6）—— 可复现生成脚本
 
 用法:
-    python balance.py --rom "Yokoyama Mitsuteru Sangokushi (Japan) (Rev 1).sfc" --out jp_balance_v5
-    python balance.py --rom "横山光辉三国志 (繁) (v1.2)(混沌星辰)(8Mb).sfc" --out cht_balance_v5
+    python balance.py --rom "Yokoyama Mitsuteru Sangokushi (Japan) (Rev 1).sfc" --out jp_balance_v6
+    python balance.py --rom "横山光辉三国志 (繁) (v1.2)(混沌星辰)(8Mb).sfc" --out cht_balance_v6
+    python balance.py --rom "..." --out jp_balance_v5 --variant v5      # 历史版本
     python balance.py --rom "..." --out jp_balance_v4 --variant v4      # 历史版本
-    python balance.py --rom "..." --out jp_balance_v3 --variant v3      # 历史版本，含吕蒙政治成长
 
 版本关系：
     v3 = 无病死 + 24 名武将改表 + 11 条成长条目（吕蒙政治 ×3）
@@ -14,6 +14,7 @@
     v5 = v4 之上再做一轮局部微调（10 名武将的十级值、凌統与甘寧拉开差距），
          并把 shim 从「倍率只能是 2/3/4」扩展成「倍率 1/2/3/4 + 固定加数」，
          这样才能表达 q+2 这类中间档的成长量。
+    v6 = v5 之上再调張任、徐榮两人的初值与十级值；shim 与 v5 相同。
 自动识别日文版/繁中版（靠 0xC976 处的除法 JSL 目标区分），重算 SNES 校验和，输出 .sfc 与 .ips。
 """
 import argparse, struct, os
@@ -120,11 +121,31 @@ GROWTH_V5 = [
     (  7, 2, 1, 2), (  9, 2, 1, 2),        # 袁尚 / 袁譚 法 q+2       → 105
 ]
 
+# ---------------------------------------------------------------------------
+# v6：第三轮微调（張任 / 徐榮 的初值与十级值对齐）
+# ---------------------------------------------------------------------------
+
+# 張任：兵法初值 72 → 90。v5 的 ×2+1 条目必须同时取消——初值变 90 后商值是 4，
+#       沿用旧条目会变成每级 9（十级 153），远超前一轮的 121。走原路径得 118。
+# 徐榮：体力 88 → 101，攻击 90 → 110，兵法 72 → 90。
+#       攻击改 q+1（每级 6，十级 110+6×5=140）；兵法走原路径（每级 4，十级 90+4×5=110）。
+EDITS_V6 = [e for e in EDITS_V5 if not (e[0] == 100 and e[1] in (0, 1, 2))]
+EDITS_V6 += [
+    (144, 2,  72,  90),   # 張任 兵法 72 → 90
+    (100, 0,  88, 101),   # 徐榮 体力 88 → 101
+    (100, 1,  90, 110),   # 徐榮 攻击 90 → 110
+    (100, 2,  72,  90),   # 徐榮 兵法 72 → 90
+]
+
+GROWTH_V6 = [g for g in GROWTH_V5 if not (g[0] in (100, 144) and g[1] in (1, 2))]
+GROWTH_V6 += [(100, 1, 1, 1)]          # 徐榮 攻 q+1 → 每级 6，十级 140
+
 # 变体配置：(改表清单, 成长条目, shim 版本)
 CFG = {
     'v3': (EDITS, GROWTH_V3, 'v4'),
     'v4': (EDITS, GROWTH_V4, 'v4'),
     'v5': (EDITS_V5, GROWTH_V5, 'v5'),
+    'v6': (EDITS_V6, GROWTH_V6, 'v5'),
 }
 
 def jsl(a):
@@ -241,8 +262,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--rom', required=True)
     ap.add_argument('--out', required=True)
-    ap.add_argument('--variant', default='v5', choices=sorted(CFG),
-                    help='v5=当前版本（默认）  v4/v3=历史版本')
+    ap.add_argument('--variant', default='v6', choices=sorted(CFG),
+                    help='v6=当前版本（默认）  v5/v4/v3=历史版本')
     ap.add_argument('--no-noillness', action='store_true')
     a = ap.parse_args()
     edits, growth, shimver = CFG[a.variant]
