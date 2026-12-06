@@ -3,6 +3,8 @@
 > **这是个人自用的存档级修改记录，不是汉化作品，也不包含游戏本体。**
 > 仓库里只有 IPS 补丁、分析脚本和技术笔记。ROM 请自备——版权归原作者与发行方所有。
 
+仓库地址：<https://github.com/Teristans/sangokushi-sfc-patch>
+
 ## 这是什么
 
 针对 SFC《横山光辉三国志》（Yokoyama Mitsuteru Sangokushi，1MB LoROM）的两项修改：
@@ -79,6 +81,15 @@ v4 与 v3 的唯一差别：**取消了吕蒙（ID 221）的政治成长倍率**
 
 武将编号（ID）是通过 `docs/04-roster.md` 的对照表确定的 —— 属性表本身**没有姓名字段**，
 全部 225 条已反查命名，可直接查。
+
+**改完之后的完整数值表**（按 v4 重算，含出场等级值、十级值、每级增量，以及每个武将「改了什么」）：
+
+- [`data/roster-189-v4.csv`](data/roster-189-v4.csv) —— 189 年剧本，224 条
+- [`data/roster-219-v4.csv`](data/roster-219-v4.csv) —— 219 年剧本，148 条
+
+两张表由 `tools/gen_roster_table.py` 生成，赋值来源就是下面的明细；列说明见
+[`docs/05-source-table.md`](docs/05-source-table.md#本项目数值表v4的列说明)。
+未改动的武将备注列是 `—`，说明数值与 v4 无关。
 
 ### 一、机动调整
 
@@ -289,6 +300,9 @@ python lookup_general.py --rom ROM --sta 90 --atk 85 --tac 79 --pol 68
 # 不启动游戏，预览成长曲线
 python sim_growth.py --rom ROM --id 221 --levels 2-14
 
+# 生成 data/roster-*-v4.csv（按 v4 重算的名册表，--sfc 会跟成品 ROM 对初值）
+python gen_roster_table.py --sfc ../Sangokushi1_Balance_v4.sfc
+
 # 校验成品
 python verify_patch.py --rom ROM --sfc 成品.sfc --ips 成品.ips
 ```
@@ -344,7 +358,8 @@ k = 当前等级 − ⌊(初始经验 + 100) ÷ 100⌋
 - [`docs/04-roster.md`](docs/04-roster.md) —— **全部 225 名武将的 ID 对照表**（姓名 / 体力 / 攻击 / 兵法 / 政治 / 统率 / 经验 / 机动）
 - [`docs/05-source-table.md`](docs/05-source-table.md) —— 来源数据表 `2021071401.xlsx` 的字段说明、坑与反查方法
 - [`docs/06-lord-capture.md`](docs/06-lord-capture.md) —— 君主能否被收服的机制侦察记录
-- [`data/`](data/) —— 整理后的武将名册 CSV（`roster-189` / `roster-219` / `cities`）
+- [`data/`](data/) —— 整理后的武将名册 CSV：原版数值（`roster-189` / `roster-219` / `cities`）
+  + 本项目 v4 数值（`roster-189-v4` / `roster-219-v4`）
 
 ## 状态与已知限制
 
@@ -366,7 +381,7 @@ v4 涉及的验证点，进游戏后按这几项核对：
 | 机动 | 張飛/典韋/許褚/黄忠/魏延 显示 6，廖化/趙雲/夏侯淵 显示 7 |
 | 属性 | 周泰 体力 108 / 攻击 118；凌統 攻击 125、机动 6 |
 | 成长 | 呂蒙 3 级时 兵法 92、攻击 97；曹真 4 级时 攻击 106、兵法 98 |
-| 无回归 | 未列出的武将数值与升级收益必须与原来完全一致 |
+| 无回归 | 未列出的武将数值与升级收益必须与原来完全一致；逐条对照用 `data/roster-189-v4.csv` |
 
 ## 声明
 
