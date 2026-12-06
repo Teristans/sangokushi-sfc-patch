@@ -42,6 +42,16 @@ local function st()
   return {}
 end
 
+-- 君主表 $7E:1DCC，stride 5，15 项，第 0 字节是君主 ID。
+-- 命中时返回据点势力号，否则返回 nil。
+local function lordFaction(id)
+  for k = 0, 14 do
+    local v = emu.read(0x7E1DCC + 5 * k, emu.memType.snesMemory)
+    if v ~= nil and v == id then return k end
+  end
+  return nil
+end
+
 -- 记录一次写入
 local function record(addr, value, tag)
   N = N + 1
@@ -56,8 +66,15 @@ local function record(addr, value, tag)
       local id    = math.floor(off / 22)
       local field = off % 22
       BYID[id] = (BYID[id] or 0) + 1
-      line = string.format("#%d 武将ID=%d 字段+%d  新值=$%s  PC=%02X:%s  DBR=%02X",
-        N, id, field, hex(value, 2), dbr, hex(pc % 0x10000, 4), dbr)
+      local mark = ""
+      if field == 1 then
+        local f = lordFaction(id)
+        if f ~= nil then
+          mark = string.format("  ★君主（势力%d）", f)
+        end
+      end
+      line = string.format("#%d 武将ID=%d 字段+%d  新值=$%s  PC=%02X:%s  DBR=%02X%s",
+        N, id, field, hex(value, 2), dbr, hex(pc % 0x10000, 4), dbr, mark)
     else
       line = string.format("#%d 在野表 $%s 新值=$%s  PC=%02X:%s",
         N, hex(addr % 0x10000, 4), hex(value, 2), dbr, hex(pc % 0x10000, 4))
