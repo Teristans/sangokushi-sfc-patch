@@ -47,23 +47,84 @@ ROM 是受版权保护的作品，不在本仓库中分发。补丁是纯差分�
 
 ## 怎么用
 
-### 打 IPS
+### 第一步：确认手上是哪个 ROM
 
-任何 IPS 工具都行（Lunar IPS、Floating IPS、MultiPatch 等），或命令行：
+补丁是**针对特定原版 ROM 的差分数据**，基线不对会直接打坏。先对一下：
+
+| 基线 | 文件大小 | MD5 | CRC32 |
+|---|---|---|---|
+| 日文原版 `Yokoyama Mitsuteru Sangokushi (Japan) (Rev 1)` | 1,048,576 | `8da79ef764d4d21c2c79a4b308c45678` | `D7105424` |
+| 繁中版 `横山光辉三国志 (繁) (v1.2)(混沌星辰)` | 1,048,576 | `9dab5112e2884bf340d06114cababd18` | `D5D776D5` |
+
+Windows 上算 MD5 不用装软件：
+
+```powershell
+certutil -hashfile "你的ROM.sfc" MD5
+```
+
+文件大小是 **1,049,088** 字节的，说明带了 512 字节的 copier header，得先去掉（`Floating IPS` 会自己识别并处理，命令行工具多数也能；手动处理就是删掉最前面 512 字节）。带 header 也能打，但打出来可能校验不过。
+
+### 第二步：打补丁
+
+补丁和基线必须对应——**`jp_*` 只能打日文原版，`cht_*` 只能打繁中版**，交叉使用必坏。
+
+#### 方式 A：图形界面（省事）
+
+| 工具 | 平台 | 用法 |
+|---|---|---|
+| [Floating IPS (flips)](https://github.com/Alcaro/Flips) | Win / macOS / Linux | 打开后选 `Apply Patch`，先选 `.ips`，再选你的 ROM，自动生成 `ROM (patched).sfc`。**它内置的 ROM 校验能直接告诉你基线对不对**，最推荐 |
+| Lunar IPS | Windows | 点 `Apply IPS Patch`，先选 `.ips` 再选 ROM，就地改写原文件 |
+| MultiPatch | macOS | 拖拽两者到窗口即可 |
+
+#### 方式 B：命令行 / 无界面
 
 ```bash
-# 需要 flips 或类似工具
-flips --apply patches/lvmeng-growth/jp_no-illness_lvmeng-v2.ips original.sfc output.sfc
+# 打补丁（flips 需单独下载，github.com/Alcaro/Flips/releases）
+flips --apply patches/lvmeng-growth/jp_no-illness_lvmeng-v2.ips "原版.sfc" "输出.sfc"
 ```
 
-补丁只改这些位置，打完应当只差 48 字节（含校验和）：
+#### 方式 C：在线、纯本地
+
+[Rom Patcher JS](https://www.marcrobledo.com/RomPatcher.js/) 是浏览器里跑的，文件不上传服务器，本地处理，支持 IPS/BPS 等格式。打开网页 → 选 `.ips` → 选 ROM → 点 `Apply patch` → 下载结果。
+
+### 第三步：确认打对了
+
+打完的结果应该是：**大小不变（仍为 1,048,576），校验和变成下表的值**。
+
+| 补丁 | 结果 MD5 | 结果 CRC32 |
+|---|---|---|
+| `jp_no-illness_lvmeng-v2.ips` | `c9a7a073cf4bb00d1364db6d52fb2bb1` | `BA1083F2` |
+| `cht_no-illness_lvmeng-v2.ips` | `ae972facf5fb31cd2b67d22ffa46a1cc` | `77978B51` |
+
+MD5 完全一致 → 打得完全正确，可以进游戏了。
+
+只改了 48 个字节，位置如下（其余字节必须与原版完全相同）：
 
 ```
-0x007FDC-0x007FDF   校验和
-0x00C977-0x00C979   成长补丁跳转（JSL $18:B316）
-0x0C09BF, 0x0C09C8  无病死（BCS -> BRA）
-0x0C3316-0x0C333C   新增的 39 字节代码
+0x007FDC-0x007FDF   4 字节   SNES 校验和（自动重算）
+0x00C977-0x00C979   3 字节   成长补丁跳转（JSL $18:B316）
+0x0C09BF            1 字节   无病死（BCS -> BRA）
+0x0C09C8            1 字节   无病死（BCS -> BRA）
+0x0C3316-0x0C333C  39 字节   新增的成长判定代码（bank $18 空白区）
 ```
+
+也可以用仓库里的脚本自动核验，它会逐项比对位置、校验和、属性表是否被误改：
+
+```bash
+cd tools
+python verify_patch.py --rom "原版.sfc" --sfc "输出.sfc" --ips ../patches/lvmeng-growth/jp_no-illness_lvmeng-v2.ips
+```
+
+### 常见问题
+
+| 现象 | 原因 |
+|---|---|
+| 工具提示 `wrong ROM` / `checksum mismatch` / 拒绝打补丁 | 基线版本不对。`cht_*` 打到了日文版，或你手上是别的 Rev / 别的汉化组版本 |
+| 打完游戏黑屏、花屏、文字乱掉 | 补丁位置和这个 ROM 不匹配；或者打了两次 |
+| 打了没效果 | 常见于「在已经打过无病死补丁的 ROM 上再打成长补丁」——本仓库的 IPS **已经是叠加好的**，直接在原版上打一次就行 |
+| 吕蒙升级没变化 | 见下文：他 1~2 级本来就不成长，要升到 3 级才能看出差别 |
+
+**IPS 是相对原版的差分，只能打一次。** 别拿它去打已经改过的 ROM。
 
 ### 自己重新生成
 
