@@ -371,7 +371,18 @@ python gen_roster_table.py --variant v4 --sfc ../Sangokushi1_Balance_v4.sfc   # 
 
 # 校验成品
 python verify_patch.py --rom ROM --sfc 成品.sfc --ips 成品.ips
+
+# 反汇编任意区域（自带 65816 反汇编器，跟踪 M/X 位宽与分支落点）
+python dis65816.py ROM 0x0C0986 0x80
 ```
+
+模拟器脚本（Mesen 2，放在 `tools/` 下）：
+
+| 脚本 | 用途 |
+|---|---|
+| `probe_lord.lua` | 打印各势力 → 君主 ID 对照与对应记录的字段 |
+| `watch_capture2.lua` | 监视武将记录 `+0/+1/+2` 与在野表的写入，按 PC/武将汇总（**不写文件**，只用 `emu.log`，见 [`docs/06`](docs/06-lord-capture.md)） |
+| `watch_capture.lua` | 第一版，用 `io.open` 写文件；Mesen 2 沙箱无 `io`，**已作废** |
 
 ## 技术要点
 
