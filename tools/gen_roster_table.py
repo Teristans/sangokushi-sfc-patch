@@ -1,16 +1,17 @@
 # -*- coding: utf-8 -*-
 """
-从 docs/04-roster.md（初值）+ tools/balance.py（v4 改值/成长倍率）
-生成「按本项目 v4 数值填写」的名册表：data/roster-189-v4.csv / data/roster-219-v4.csv
+从 docs/04-roster.md（初值）+ tools/balance.py（各版本改值/成长倍率）
+生成「按本项目数值填写」的名册表：data/roster-189-<版本>.csv / data/roster-219-<版本>.csv
 
 用法:
-    python gen_roster_table.py                                        # 生成并自检
-    python gen_roster_table.py --sfc ../Sangokushi1_Balance_v4.sfc    # 再用成品 ROM 校验初值
+    python gen_roster_table.py                                        # 默认 v5，生成并自检
+    python gen_roster_table.py --variant v4                           # 复现 v4 的表
+    python gen_roster_table.py --sfc ../Sangokushi1_Balance_v5.sfc    # 再用成品 ROM 校验初值
 
 做了什么:
   1. 读 04-roster.md 的 225 条初值（体力/攻击/兵法/政治/统率/经验/机动）
   2. 按姓名锁定 CSV 每一行的武将；同名多条（伊籍）用「初值+成长」算出的三项取最接近者
-  3. 用 v4 的初值 + 成长倍率重算：出场等级数值、十级数值、每级增量
+  3. 用该版本的初值 + 成长倍率重算：出场等级数值、十级数值、每级增量
   4. 自检：原始表的 攻击/政治/兵法 与公式的偏差逐行统计并打印（189 表应全为 0）
 """
 import argparse, csv, io, os, re, sys
@@ -19,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
-from balance import EDITS, GROWTH_V4, F, BASE, STRIDE   # noqa: E402
+from balance import CFG, F, BASE, STRIDE                 # noqa: E402
 
 NAME = {v: k for k, v in F.items()}
 LV10 = 10
@@ -45,7 +46,8 @@ def kv(exp, level):
     return max(0, level - (exp + 100) // 100)
 
 
-GROW = {(i, f): (m, a) for i, f, m, a in GROWTH_V4}
+GROW = {}          # 运行时按 --variant 填充：{(ID, 字段): (倍率, 加数)}
+EDITS_SEL = []     # 运行时按 --variant 填充：当前版本的改表清单
 
 
 def inc(init, i, f):
@@ -83,7 +85,13 @@ def pick_id(row, table, by):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--sfc', help='成品 ROM，用于校验属性表初值')
+    ap.add_argument('--variant', default='v5', choices=sorted(CFG))
     a = ap.parse_args()
+
+    global GROW, EDITS_SEL
+    EDITS_SEL, growth, _ = CFG[a.variant]
+    GROW = {(i, f): (m, x) for i, f, m, x in growth}
+    tag_v = a.variant
 
     table = load_roster_md()
     by = {}
@@ -91,9 +99,9 @@ def main():
         if r['姓名'] != '—':
             by.setdefault(r['姓名'], []).append(i)
 
-    # v4 初值
+    # 该版本的初值
     v4 = {i: dict(r) for i, r in table.items()}
-    for i, f, o, n in EDITS:
+    for i, f, o, n in EDITS_SEL:
         if v4[i][NAME[f]] != o:
             raise SystemExit('ID%d %s 期望初值 %d，04-roster.md 记的是 %d'
                              % (i, NAME[f], o, v4[i][NAME[f]]))
@@ -114,7 +122,7 @@ def main():
 
     def note(i):
         chg = []
-        for e in EDITS:
+        for e in EDITS_SEL:
             if e[0] == i:
                 chg.append('%s %d→%d' % (NAME[e[1]], e[2], e[3]))
         for (gi, gf), (m, add) in GROW.items():
@@ -128,7 +136,7 @@ def main():
 
     for tag in ('189', '219'):
         src = os.path.join(ROOT, 'data', 'roster-%s.csv' % tag)
-        dst = os.path.join(ROOT, 'data', 'roster-%s-v4.csv' % tag)
+        dst = os.path.join(ROOT, 'data', 'roster-%s-%s.csv' % (tag, tag_v))
         rows = list(csv.DictReader(io.open(src, encoding='utf-8-sig', newline='')))
         out, fixed, blanks, unmatched = [], 0, 0, []
         dev = {}           # 姓名 -> 偏差三元组
@@ -174,9 +182,9 @@ def main():
             w.writeheader()
             w.writerows(out)
 
-        print('%s：%d 行（空值 %d，未匹配 %s），v4 改值 %d 行；'
+        print('%s：%d 行（空值 %d，未匹配 %s），%s 改值 %d 行；'
               '原始表数值与公式的偏差行 %d'
-              % (os.path.basename(dst), len(rows), blanks, unmatched or '无', fixed, len(dev)))
+              % (os.path.basename(dst), len(rows), blanks, unmatched or '无', tag_v, fixed, len(dev)))
         if dev:
             big = {k: v for k, v in dev.items() if max(abs(x) for x in v) > 1}
             print('    偏差 ±1 的行 %d；偏差 >1 的行 %d %s'

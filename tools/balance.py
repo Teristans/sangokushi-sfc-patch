@@ -1,13 +1,19 @@
 # -*- coding: utf-8 -*-
 """
-数值平衡补丁（v3 / v4）—— 可复现生成脚本
+数值平衡补丁（v3 / v4 / v5）—— 可复现生成脚本
 
 用法:
-    python balance.py --rom "Yokoyama Mitsuteru Sangokushi (Japan) (Rev 1).sfc" --out jp_balance_v4
-    python balance.py --rom "横山光辉三国志 (繁) (v1.2)(混沌星辰)(8Mb).sfc" --out cht_balance_v4
+    python balance.py --rom "Yokoyama Mitsuteru Sangokushi (Japan) (Rev 1).sfc" --out jp_balance_v5
+    python balance.py --rom "横山光辉三国志 (繁) (v1.2)(混沌星辰)(8Mb).sfc" --out cht_balance_v5
+    python balance.py --rom "..." --out jp_balance_v4 --variant v4      # 历史版本
     python balance.py --rom "..." --out jp_balance_v3 --variant v3      # 历史版本，含吕蒙政治成长
 
-v3 与 v4 的唯一差别：v4 取消了吕蒙（ID 221）的政治成长倍率，其余完全相同。
+版本关系：
+    v3 = 无病死 + 24 名武将改表 + 11 条成长条目（吕蒙政治 ×3）
+    v4 = v3 去掉吕蒙政治成长，其余字节完全相同
+    v5 = v4 之上再做一轮局部微调（10 名武将的十级值、凌統与甘寧拉开差距），
+         并把 shim 从「倍率只能是 2/3/4」扩展成「倍率 1/2/3/4 + 固定加数」，
+         这样才能表达 q+2 这类中间档的成长量。
 自动识别日文版/繁中版（靠 0xC976 处的除法 JSL 目标区分），重算 SNES 校验和，输出 .sfc 与 .ips。
 """
 import argparse, struct, os
@@ -68,7 +74,58 @@ GROWTH_V3 = [(221,1,3,0),(221,2,4,1),(221,3,3,0),
 GROWTH_V4 = list(_GROWTH_COMMON)
 
 GROWTH_BY_VARIANT = {'v3': GROWTH_V3, 'v4': GROWTH_V4}
-GROWTH = GROWTH_V4          # 默认（v4）
+GROWTH = GROWTH_V4          # v4 及以前默认
+
+# ---------------------------------------------------------------------------
+# v5：在 v4 基础上的第二轮微调
+# ---------------------------------------------------------------------------
+
+# 凌統在 v4 被做成与甘寧逐项相同（99/125/92/77/75/6），v5 拉开差距：
+# 年轻、体力略高，攻击/兵法/政治都略低于甘寧。统率与机动保持 v4。
+EDITS_V5 = [e for e in EDITS if not (e[0] == 216 and e[1] in (0, 1, 2, 3))]
+EDITS_V5 += [
+    (216, 0,  97, 101),   # 凌統 体力  → 101（甘寧 99）
+    (216, 1, 108, 123),   # 凌統 攻击  → 123（甘寧 125）
+    (216, 2,  77,  90),   # 凌統 兵法  →  90（甘寧 92）
+    (216, 3,  65,  73),   # 凌統 政治  →  73（甘寧 77）
+    ( 46, 0,  90, 103),   # 関平 体力 90 → 103
+    (173, 0,  98, 105),   # 馬岱 体力 98 → 105
+    (  5, 2,  64,  60),   # 袁煕 兵法 64 → 60
+    (  7, 2,  74,  60),   # 袁尚 兵法 74 → 60
+    (  9, 2,  75,  60),   # 袁譚 兵法 75 → 60
+]
+
+# 成长条目：(ID, 字段偏移, 倍率, 加数)  1=攻击 2=兵法 3=政治
+# 每级增量 = ⌊初值÷20⌋ × 倍率 + 加数；十级值 = 初值 + 增量 ×(10 − k₀)
+# v5 相比 v4：樂進的 ×2 被取消（改走原路径 5/级）；曹休攻击从 ×2 换成 ×1+2；
+#            其余为新增条目，把十级值压到目标区间。
+GROWTH_V5 = [
+    (221, 1, 3, 0), (221, 2, 4, 1),        # 呂蒙   攻 ×3 / 法 ×4+1   → 181 / 183
+    (117, 1, 2, 0), (117, 2, 2, 0),        # 曹真   攻 / 法 ×2        → 146 / 138
+    (112, 2, 2, 0),                        # 曹休   法 ×2（保留）     → 145
+    (112, 1, 1, 2),                        # 曹休   攻 q+2            → 144
+    ( 75, 1, 2, 0),                        # 兀突骨 攻 ×2
+    ( 84, 1, 2, 0),                        # 沙摩柯 攻 ×2
+    (208, 1, 1, 2),                        # 李典   攻 q+2            → 140
+    ( 46, 1, 1, 2),                        # 関平   攻 q+2            → 146
+    ( 14, 1, 1, 2),                        # 王双   攻 q+2            → 143
+    (118, 1, 1, 2),                        # 曹仁   攻 q+2            → 137
+    (114, 1, 1, 2),                        # 曹洪   攻 q+2            → 140
+    (173, 1, 1, 2),                        # 馬岱   攻 q+2            → 141
+    (167, 1, 2, 0),                        # 董卓   攻 ×2（只涨 3 级）→ 139
+    (100, 1, 2, 2),                        # 徐榮   攻 ×2+2           → 140
+    (144, 2, 2, 1),                        # 張任   法 ×2+1           → 121
+    (188, 2, 2, 1), (188, 3, 2, 0),        # 法正   法 161 / 政 160
+    (  5, 2, 1, 1),                        # 袁煕   法 q+1            →  96
+    (  7, 2, 1, 2), (  9, 2, 1, 2),        # 袁尚 / 袁譚 法 q+2       → 105
+]
+
+# 变体配置：(改表清单, 成长条目, shim 版本)
+CFG = {
+    'v3': (EDITS, GROWTH_V3, 'v4'),
+    'v4': (EDITS, GROWTH_V4, 'v4'),
+    'v5': (EDITS_V5, GROWTH_V5, 'v5'),
+}
 
 def jsl(a):
     return bytes([0x22, a & 0xFF, (a>>8)&0xFF, (a>>16)&0xFF])
@@ -119,6 +176,64 @@ def build_shim(div, tbl_len):
     fx(b_m4, 74); fx(b_m3, 66); fx(b_a1, p_add); fx(b_a2, p_add); fx(b_loop, p_loop)
     return bytes(c)
 
+def build_shim_v5(div, tbl_addr, tbl_len):
+    """v5 版 shim：倍率支持 1/2/3/4，且任何倍率都可加固定数。
+
+    与 v4 版的区别只有一处 —— 插入 `CMP #$0001 / BEQ m1` 分支（m1 = q + 加数）。
+    v4 版对未命中 3/4 的条目一律按 ×2 处理，因此「×1 + 2」这种中间档根本表达不了；
+    v5 需要的 q+1 / q+2 全靠这条分支。
+
+    用标签回填分支偏移，不再手算绝对落点。
+    """
+    c = bytearray(); lab = {}; fix = []
+
+    def L(n): lab[n] = len(c)
+    def e(*xs): c.extend(xs)
+    def br(op, name):
+        start = len(c)                 # 指令起始下标：相对偏移以「指令结束后」为基准
+        e(op, 0)
+        fix.append((start, name))
+    def lng(op, addr): e(op, addr & 0xFF, (addr >> 8) & 0xFF, (addr >> 16) & 0xFF)
+
+    e(0x22, div & 0xFF, (div >> 8) & 0xFF, (div >> 16) & 0xFF)   # JSL 除法 -> 商在 A
+    e(0x85, 0x5E)                       # STA $5E
+    e(0xA2, 0x00, 0x00)                 # LDX #$0000
+    L('loop')
+    e(0xE0, tbl_len & 0xFF, tbl_len >> 8)                        # CPX #表长
+    br(0xF0, 'plain')
+    e(0xA5, 0x75)                       # LDA $75（武将 ID）
+    lng(0xDF, tbl_addr)                 # CMP 表,X
+    br(0xD0, 'next')
+    e(0x98)                             # TYA（字段号，除法例程保留 Y）
+    lng(0xDF, tbl_addr + 2)
+    br(0xD0, 'next')
+    e(0xE2, 0x20)                       # SEP #$20
+    lng(0xBF, tbl_addr + 4); e(0x85, 0x62, 0x64, 0x63)           # 倍率 -> $62
+    lng(0xBF, tbl_addr + 5); e(0x85, 0x64, 0x64, 0x65)           # 加数 -> $64
+    e(0xC2, 0x20)                       # REP #$20
+    e(0xA5, 0x62)                       # LDA $62
+    e(0xC9, 0x04, 0x00); br(0xF0, 'm4')
+    e(0xC9, 0x03, 0x00); br(0xF0, 'm3')
+    e(0xC9, 0x01, 0x00); br(0xF0, 'm1')
+    e(0xA5, 0x5E, 0x0A)                 # 默认 ×2：LDA $5E / ASL
+    br(0x80, 'add')
+    L('m3'); e(0xA5, 0x5E, 0x0A, 0x18, 0x65, 0x5E)                # ×3
+    br(0x80, 'add')
+    L('m1'); e(0xA5, 0x5E, 0x18, 0x65, 0x64, 0x6B)                # ×1：q + 加数，直接返回
+    L('m4'); e(0xA5, 0x5E, 0x0A, 0x0A)                            # ×4
+    L('add'); e(0x18, 0x65, 0x64, 0x6B)                           # + 加数，返回
+    L('plain'); e(0xA5, 0x5E, 0x6B)                               # 原路径：商本身
+    L('next'); e(*([0xE8] * 6))                                   # INX ×6（条目 6 字节）
+    br(0x80, 'loop')
+
+    for pos, name in fix:
+        off = lab[name] - (pos + 2)     # pos+2 = 该分支指令结束后的地址
+        if not -128 <= off <= 127:
+            raise SystemExit('分支 %s 超出 8 位范围' % name)
+        c[pos + 1] = off & 0xFF
+    return bytes(c)
+
+
 def build_table(growth):
     return b''.join(struct.pack('<HHBB', v,f,m,a) for v,f,m,a in growth)
 
@@ -126,11 +241,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--rom', required=True)
     ap.add_argument('--out', required=True)
-    ap.add_argument('--variant', default='v4', choices=sorted(GROWTH_BY_VARIANT),
-                    help='v4=取消吕蒙政治成长（默认）  v3=吕蒙政治也 x3（历史版本）')
+    ap.add_argument('--variant', default='v5', choices=sorted(CFG),
+                    help='v5=当前版本（默认）  v4/v3=历史版本')
     ap.add_argument('--no-noillness', action='store_true')
     a = ap.parse_args()
-    growth = GROWTH_BY_VARIANT[a.variant]
+    edits, growth, shimver = CFG[a.variant]
 
     src = open(a.rom,'rb').read()
     d = bytearray(src)
@@ -144,7 +259,7 @@ def main():
             if d[off] != 0xB0: raise SystemExit('0x%06X 不是 BCS(0xB0)' % off)
             d[off] = val
 
-    for i,f,o,n in EDITS:
+    for i,f,o,n in edits:
         p = BASE + STRIDE*i + f
         if d[p] != o: raise SystemExit('ID%d 偏移%d 期望 %d 实际 %d' % (i,f,o,d[p]))
         d[p] = n
@@ -152,7 +267,7 @@ def main():
     if any(x != 0xFF for x in d[SHIM_OFF:SHIM_OFF+512]):
         raise SystemExit('空白区 0x%06X 已被占用' % SHIM_OFF)
     tbl = build_table(growth)
-    shim = build_shim(div, len(tbl))
+    shim = build_shim_v5(div, TBL_ADDR, len(tbl)) if shimver == 'v5' else build_shim(div, len(tbl))
     if len(shim) > 0x8A: raise SystemExit('shim %d 字节，超出 0x8A 预留' % len(shim))
     d[SHIM_OFF:SHIM_OFF+len(shim)] = shim
     d[TBL_OFF:TBL_OFF+len(tbl)] = tbl
@@ -176,8 +291,9 @@ def main():
     ips += b'EOF'
     open(a.out+'.ips','wb').write(bytes(ips))
 
-    print('版本: %s (除法 %s)  变体 %s' % ('日文' if div==0x01D8FC else '繁中', hex(div), a.variant))
-    print('改表 %d 项，成长条目 %d 条，shim %d 字节，校验和 0x%04X' % (len(EDITS), len(growth), len(shim), s))
+    print('版本: %s (除法 %s)  变体 %s  shim %s' %
+          ('日文' if div==0x01D8FC else '繁中', hex(div), a.variant, shimver))
+    print('改表 %d 项，成长条目 %d 条，shim %d 字节，校验和 0x%04X' % (len(edits), len(growth), len(shim), s))
     print('差异 %d 字节  ->  %s.sfc / %s.ips' % (sum(len(x[1]) for x in recs), a.out, a.out))
 
 if __name__ == '__main__':

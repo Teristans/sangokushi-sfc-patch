@@ -40,9 +40,11 @@ def main():
         print('改动区间   : ' + ', '.join('0x%06X-0x%06X' % g if g[0] != g[1] else '0x%06X' % g[0]
                                        for g in groups))
 
-    table_ok = out[sk.TABLE_BASE:sk.TABLE_BASE + sk.REC_STRIDE * sk.REC_COUNT] == \
-               src[sk.TABLE_BASE:sk.TABLE_BASE + sk.REC_STRIDE * sk.REC_COUNT]
-    print('属性表     : %s' % ('未改动' if table_ok else '已改动（不应发生）'))
+    tb = sk.TABLE_BASE
+    nrec = sk.REC_STRIDE * sk.REC_COUNT
+    changed = sum(1 for k in range(nrec) if out[tb + k] != src[tb + k])
+    print('属性表     : %s' % ('未改动' if not changed
+                             else '改动 %d 个字段（数值平衡版属正常；纯无病死版应为 0）' % changed))
 
     noill_ok = all(out[o] == sk.NO_ILLNESS_TO for o in sk.NO_ILLNESS_POS)
     print('无病死     : %s' % ('已启用' if noill_ok else '未启用'))
