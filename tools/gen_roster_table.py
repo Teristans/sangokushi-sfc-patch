@@ -85,7 +85,7 @@ def pick_id(row, table, by):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--sfc', help='成品 ROM，用于校验属性表初值')
-    ap.add_argument('--variant', default='v7.1', choices=sorted(CFG))
+    ap.add_argument('--variant', default='v7.2', choices=sorted(CFG))
     a = ap.parse_args()
 
     global GROW, EDITS_SEL
@@ -173,6 +173,11 @@ def main():
                 '本项目调整': note(i),
             })
             o = {k: str(v) for k, v in o.items()}
+            # v7.2：太史慈在野条目 +0 由 3（势力专属）改为 1（任意势力随机发现）
+            if tag_v == 'v7.2' and row['名字'] == '太史慈':
+                o['出场要求'] = '任意势力（50% 随机）'
+                o['本项目调整'] = (o['本项目调整'] + '；太史慈在野状态 3→1（任意势力可发现）'
+                                   if o['本项目调整'] != '—' else '太史慈在野状态 3→1（任意势力可发现）')
             if note(i) != '—':
                 fixed += 1
             out.append(o)

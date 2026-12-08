@@ -3,7 +3,7 @@
 > 仓库地址：<https://github.com/Teristans/sangokushi-sfc-patch> ——
 > 下文提到的文件都在仓库的 `data/`、`tools/` 下，点开后可直接看。
 
-本仓库的**武将编号对照**（[`04-roster.md`](04-roster.md)）和 v3/v4/v5/v6/v7/v7.1 的改值依据，都建立在社区整理的这份数据表上。原始 xlsx 不放进仓库（来源不明确、含大量格式），这里把它整理成可版本管理的 CSV，并把字段含义和已知坑写清楚。
+本仓库的**武将编号对照**（[`04-roster.md`](04-roster.md)）和 v3/v4/v5/v6/v7/v7.1/v7.2 的改值依据，都建立在社区整理的这份数据表上。原始 xlsx 不放进仓库（来源不明确、含大量格式），这里把它整理成可版本管理的 CSV，并把字段含义和已知坑写清楚。
 
 ## 整理结果
 
@@ -11,8 +11,10 @@
 |---|---|---:|
 | [`data/roster-189.csv`](../data/roster-189.csv) | 剧本「群雄割据」（189 年）名册，**原版数值** | 224 条 |
 | [`data/roster-219.csv`](../data/roster-219.csv) | 剧本「三国鼎力」（219 年）名册，**原版数值** | 148 条 |
-| [`data/roster-189-v7.1.csv`](../data/roster-189-v7.1.csv) | 同一份 189 名册，**本项目 v7.1 数值**（成长条目生效） | 224 条 |
-| [`data/roster-219-v7.1.csv`](../data/roster-219-v7.1.csv) | 同一份 219 名册，**本项目 v7.1 数值** | 148 条 |
+| [`data/roster-189-v7.2.csv`](../data/roster-189-v7.2.csv) | 同一份 189 名册，**本项目 v7.2 数值**（成长条目生效 + 太史慈任意势力可发现） | 224 条 |
+| [`data/roster-219-v7.2.csv`](../data/roster-219-v7.2.csv) | 同一份 219 名册，**本项目 v7.2 数值** | 148 条 |
+| [`data/roster-189-v7.1.csv`](../data/roster-189-v7.1.csv) | 同上，v7.1 历史版本 | 224 条 |
+| [`data/roster-219-v7.1.csv`](../data/roster-219-v7.1.csv) | 同上，v7.1 历史版本 | 148 条 |
 | [`data/roster-189-v7.csv`](../data/roster-189-v7.csv) | 同上，v7 历史版本（成长条目未生效） | 224 条 |
 | [`data/roster-219-v7.csv`](../data/roster-219-v7.csv) | 同上，v7 历史版本 | 148 条 |
 | [`data/roster-189-v6.csv`](../data/roster-189-v6.csv) | 同上，v6 版本（保留供比对） | 224 条 |
@@ -25,11 +27,11 @@
 
 CSV 为 UTF-8 with BOM、CRLF，Excel 直接双击打开不乱码。
 
-带 `-v7.1` / `-v7` / `-v6` / `-v5` / `-v4` 后缀的是**给人对照用的成品表**，生成脚本见 [`tools/gen_roster_table.py`](../tools/gen_roster_table.py)：
+带 `-v7.2` / `-v7.1` / `-v7` / `-v6` / `-v5` / `-v4` 后缀的是**给人对照用的成品表**，生成脚本见 [`tools/gen_roster_table.py`](../tools/gen_roster_table.py)：
 
 ```bash
 cd tools
-python gen_roster_table.py --variant v7.1 --sfc ../Sangokushi1_Balance_v7.1.sfc   # 默认 v7.1
+python gen_roster_table.py --variant v7.2 --sfc ../Sangokushi1_Balance_v7.2.sfc   # 默认 v7.2
 python gen_roster_table.py --variant v6 --sfc ../Sangokushi1_Balance_v6.sfc
 ```
 
@@ -50,7 +52,7 @@ python gen_roster_table.py --variant v6 --sfc ../Sangokushi1_Balance_v6.sfc
 | 仁德 | 仁德值 | 与属性表 `+5` 人德**不完全等同** |
 | 出场城市 | 登场地点（`（血缘）` 表示随父兄登场） | 属性表无此字段 |
 | 出场年份 | 登场年份（189–232） | 属性表无此字段 |
-| 出场要求 | 前置武将名，或 `（初始）` | 属性表无此字段 |
+| 出场要求 | 前置武将名，或 `（初始）`；v7.2 的太史慈改为「任意势力（50% 随机）」 | 属性表无此字段，来自在野表 |
 | 十级攻击 / 政治 / 兵法 | 该武将练到 10 级时的数值 | 用来反向校验 ID 归属 |
 | 攻击增长 / 政治增长 / 兵法增长 | 每级增量 | 由初值派生，见 [`02-growth-formula.md`](02-growth-formula.md) |
 | 评价 | 表作者的速记（如「攻增6」） | — |
@@ -77,16 +79,16 @@ python gen_roster_table.py --variant v6 --sfc ../Sangokushi1_Balance_v6.sfc
 两个条件一起卡，225 条记录里 30 个待查名字全部**唯一命中**，零歧义。
 反查工具：[`tools/lookup_general.py`](../tools/lookup_general.py)（`--sta/--atk/--tac/--pol/--lead/--troop` 或 `--id`）。
 
-## 本项目数值表（v7.1）的列说明
+## 本项目数值表（v7.2）的列说明
 
-`roster-*-v7.1.csv` 的列与原始表基本一致，只多出三列：
+`roster-*-v7.2.csv` 的列与原始表基本一致，只多出三列：
 
 | 列 | 说明 |
 |---|---|
 | 体力 / 统率 | 属性表**初值**（原始 xlsx 没有这两项，从 ROM 读） |
 | 本项目调整 | 该武将改了什么（`体力 90→103`、`攻击成长 ×1+2` 之类）；`—` 表示完全由原版公式决定 |
 
-其余列含义不变，只是数值按 v7.1 重算：
+其余列含义不变，只是数值按 v7.2 重算：
 
 - **攻击 / 政治 / 兵法** —— 仍是「该武将出场等级时的数值」，只是初值换成了打补丁后的初值；
 - **十级攻击 / 十级政治 / 十级兵法** —— 按打补丁后的每级增量推到 10 级；
@@ -100,7 +102,7 @@ python gen_roster_table.py --variant v6 --sfc ../Sangokushi1_Balance_v6.sfc
 - **189 表**：224 行**全部**能用原版公式 `初值 + ⌊初值÷20⌋ × k` 逐项算出攻击/政治/兵法。
   ID 反查靠的就是这份一致性，可信度高。
 - **219 表**：只有 20 / 146 行能用一个统一的 k 解释，其余 125 行对不上公式（偏差 −3 ~ +17），
-  它不是按 ROM 公式生成的。所以 `roster-219-v7.1.csv` **不沿用原表数值**，一律按 ROM 公式重算：
+  它不是按 ROM 公式生成的。所以 `roster-219-v7.2.csv` **不沿用原表数值**，一律按 ROM 公式重算：
   两表数值不同**不等于**本项目改过这些武将，`本项目调整` 列为 `—` 的就是没改。
 
 ## 已登记的数据瑕疵
@@ -109,7 +111,7 @@ python gen_roster_table.py --variant v6 --sfc ../Sangokushi1_Balance_v6.sfc
 |---|---|
 | 陳登出现 2 行 | 并非重复：一行出场年份 192、无前置；一行 189、`（初始）`。属同一武将的两种登场条件，两行都保留 |
 | 219 表标注「武将总数：146」 | 实际有 148 条记录。差 2 的是鄧忠、崔琰两行——它们的「机动/攻击」为空，是待补数据的占位行，表作者统计时未计入 |
-| 219 表数值列与公式不符 | 146 条有效行里只有 20 行能用 ROM 公式解释，其余偏差 −3 ~ +17。`roster-219-v7.1.csv` 因此按公式重算，不沿用原表数值 |
+| 219 表数值列与公式不符 | 146 条有效行里只有 20 行能用 ROM 公式解释，其余偏差 −3 ~ +17。`roster-219-v7.2.csv` 因此按公式重算，不沿用原表数值 |
 | 仁德 与 ROM 人德 有偏差 | 例：甘寧（ID 45）表内仁德 58，ROM 人德 62。两者不是同一字段，**不要直接替换** |
 | 缺体力 / 统率 / 兵力 / 士气 / 武器 | 这几项这份表没有，只能从 ROM 属性表直接读（成品表已补 体力 / 统率） |
 | ROM 有 225 条记录，表只覆盖 223 名 | ROM 中 ID 106、158 是同名武将的异剧本副本，表里无法单独区分；伊籍在 ID 0 与 224 各有一条、属性不同 |
@@ -119,11 +121,11 @@ python gen_roster_table.py --variant v6 --sfc ../Sangokushi1_Balance_v6.sfc
 1. **ID 定位**——属性表没有名字，没有这份表就无法把「张飞」对到具体记录。24 名改值武将的 ID 全靠它确定。
 2. **成长曲线校验**——「十级值」列可以用来反向验证成长公式，公式在两名满级武将的实测值上零误差。
 3. **剧本归属**——「出场城市/年份/要求」解释了为什么某些武将会在不同剧本里数值不同（同名异剧本副本）。
-4. **成品数值表**——`roster-*-v7.1.csv` 就是在本表基础上换成补丁后的初值/成长重算出来的，玩家直接看这两份即可。
+4. **成品数值表**——`roster-*-v7.2.csv` 就是在本表基础上换成补丁后的初值/成长重算出来的，玩家直接看这两份即可。
 
 ## 相关文档
 
 - [`01-attribute-table.md`](01-attribute-table.md) —— 属性表与运行时内存结构
 - [`02-growth-formula.md`](02-growth-formula.md) —— 升级公式与验证
 - [`04-roster.md`](04-roster.md) —— 225 条记录的 ID→姓名对照（原版初值）
-- [`data/roster-189-v7.1.csv`](../data/roster-189-v7.1.csv) / [`data/roster-219-v7.1.csv`](../data/roster-219-v7.1.csv) —— 本项目数值成品表
+- [`data/roster-189-v7.2.csv`](../data/roster-189-v7.2.csv) / [`data/roster-219-v7.2.csv`](../data/roster-219-v7.2.csv) —— 本项目数值成品表

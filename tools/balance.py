@@ -30,6 +30,13 @@ TBL_OFF   = SHIM_OFF + 0x8A
 
 VARIANTS = {'22fcd801': 0x01D8FC, '22f7d801': 0x01D8F7}   # 日文 / 繁中
 
+# v7.2：太史慈（ID130）在野表条目的 +0 状态字节。
+# 在野表 stride 5，源在 bank $04 的 $C076，条目 = 源 + ID*5。
+# +0=3 走 0x00AE43 的默认分支，把 +2(=6, 孫堅势力) 与玩家势力 $0450 比较，
+# 只有孙坚军能发现（100%）。+0=1 走 0x00AE60 的 50% 随机分支，与势力无关。
+# 日文条目 0x24300，繁中条目 0x242FC（整段前移 4 字节）。
+TAISHICI_ENTRY = {0x01D8FC: 0x24300, 0x01D8F7: 0x242FC}
+
 F = {'体力':0,'攻击':1,'兵法':2,'政治':3,'忠诚':4,'人德':5,'统率':8,'士气':11,'武器':12,'机动':13}
 
 # (ID, 字段, 旧值, 新值)
@@ -177,6 +184,7 @@ CFG = {
     'v6'  : (EDITS_V6, GROWTH_V6, 'v5', 0x00),
     'v7'  : (EDITS_V7, GROWTH_V7, 'v5', 0x00),
     'v7.1': (EDITS_V7, GROWTH_V7, 'v5', SHIM_SEG),
+    'v7.2': (EDITS_V7, GROWTH_V7, 'v5', SHIM_SEG),   # + 太史慈在野表 +0: 3→1
 }
 
 def jsl(a):
@@ -299,8 +307,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--rom', required=True)
     ap.add_argument('--out', required=True)
-    ap.add_argument('--variant', default='v7.1', choices=sorted(CFG),
-                    help='v7.1=当前版本（默认，修好成长查表 bank）  v7/v6/v5/v4/v3=历史版本')
+    ap.add_argument('--variant', default='v7.2', choices=sorted(CFG),
+                    help='v7.2=当前版本（默认，= v7.1 + 太史慈任意势力可发现）  v7.1/v7/v6/v5/v4/v3=历史版本')
     ap.add_argument('--no-noillness', action='store_true')
     a = ap.parse_args()
     edits, growth, shimver, tbl_bank = CFG[a.variant]
@@ -321,6 +329,12 @@ def main():
         p = BASE + STRIDE*i + f
         if d[p] != o: raise SystemExit('ID%d 偏移%d 期望 %d 实际 %d' % (i,f,o,d[p]))
         d[p] = n
+
+    if a.variant == 'v7.2':
+        p = TAISHICI_ENTRY[div]
+        if d[p] != 3: raise SystemExit('太史慈在野条目 0x%06X 的 +0 期望 3 实际 %d' % (p,d[p]))
+        d[p] = 1
+        print('太史慈在野条目 0x%06X: +0 3→1（势力专属→任意势力随机发现）' % p)
 
     if any(x != 0xFF for x in d[SHIM_OFF:SHIM_OFF+512]):
         raise SystemExit('空白区 0x%06X 已被占用' % SHIM_OFF)
