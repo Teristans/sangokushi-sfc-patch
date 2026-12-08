@@ -85,7 +85,7 @@ def pick_id(row, table, by):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--sfc', help='成品 ROM，用于校验属性表初值')
-    ap.add_argument('--variant', default='v5', choices=sorted(CFG))
+    ap.add_argument('--variant', default='v7', choices=sorted(CFG))
     a = ap.parse_args()
 
     global GROW, EDITS_SEL
