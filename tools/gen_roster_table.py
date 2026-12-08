@@ -12,7 +12,8 @@
   1. 读 04-roster.md 的 225 条初值（体力/攻击/兵法/政治/统率/经验/机动）
   2. 按姓名锁定 CSV 每一行的武将；同名多条（伊籍）用「初值+成长」算出的三项取最接近者
   3. 用该版本的初值 + 成长倍率重算：出场等级数值、十级数值、每级增量
-  4. 自检：原始表的 攻击/政治/兵法 与公式的偏差逐行统计并打印（189 表应全为 0）
+  4. 输出按武将 ID 升序（首列 ID），与 ROM 属性表 $21800+ID*14 对齐；无 ID 行排末尾
+  5. 自检：原始表的 攻击/政治/兵法 与公式的偏差逐行统计并打印（189 表应全为 0）
 """
 import argparse, csv, io, os, re, sys
 
@@ -130,7 +131,7 @@ def main():
                 chg.append('%s成长 ×%d%s' % (NAME[gf], m, '+%d' % add if add else ''))
         return '；'.join(chg) if chg else '—'
 
-    OUT = ['名字', '初始LV', '体力', '统率', '机动', '攻击', '政治', '兵法', '仁德',
+    OUT = ['ID', '名字', '初始LV', '体力', '统率', '机动', '攻击', '政治', '兵法', '仁德',
            '出场城市', '出场年份', '出场要求', '十级攻击', '十级政治', '十级兵法',
            '攻击增长', '政治增长', '兵法增长', '评价', '本项目调整']
 
@@ -144,14 +145,14 @@ def main():
             if not row['初始LV'] or not row['攻击']:
                 blanks += 1
                 o = {k: row[k] for k in row}
-                o.update(体力='', 统率='', 本项目调整='')
+                o.update(ID='', 体力='', 统率='', 本项目调整='')
                 out.append(o)
                 continue
             i, d = pick_id(row, table, by)
             if i is None:
                 unmatched.append(row['名字'])
                 o = {k: row[k] for k in row}
-                o.update(体力='', 统率='', 本项目调整='')
+                o.update(ID='', 体力='', 统率='', 本项目调整='')
                 out.append(o)
                 continue
             if any(d):
@@ -160,6 +161,7 @@ def main():
             r = v4[i]
             o = {k: row[k] for k in row}
             o.update({
+                'ID': i,
                 '体力': r['体力'], '统率': r['统率'], '机动': r['机动'],
                 '攻击': val_at(r['攻击'], i, 1, r['经验'], lv),
                 '政治': val_at(r['政治'], i, 3, r['经验'], lv),
@@ -181,6 +183,10 @@ def main():
             if note(i) != '—':
                 fixed += 1
             out.append(o)
+
+        # 行序改为武将 ID 升序（与属性表 0x21800+ID*14、运行时 $7E0800+ID*22 对齐）；
+        # 无 ID 的空值/未匹配行排到末尾，保持原表相对顺序。
+        out.sort(key=lambda r: (r.get('ID') == '', int(r['ID']) if r.get('ID') else 0))
 
         with io.open(dst, 'w', encoding='utf-8-sig', newline='') as f:
             w = csv.DictWriter(f, fieldnames=OUT + [k for k in out[0] if k not in OUT])

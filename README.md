@@ -117,10 +117,13 @@ v4/v3 的旧 shim 是手写 bank 字节，所以成长条目生效；v5 重构 `
 
 - [`data/roster-189-v7.2.csv`](data/roster-189-v7.2.csv) —— 189 年剧本，224 条
 - [`data/roster-219-v7.2.csv`](data/roster-219-v7.2.csv) —— 219 年剧本，148 条
+
+两表均按**武将 ID 升序**排列，首列 `ID` 可直接对照 ROM 属性表偏移（`0x21800 + ID×14`）；
+原始社区表则按剧本出场顺序，保留供比对。
 - v7.1 / v7 / v6 / v5 / v4 的对应表仍保留（`roster-*-v7.csv` 等），用于比对各次的差异
 
 两张表由 `tools/gen_roster_table.py` 生成（默认 `--variant v7.2`），赋值来源就是下面的明细；
-列说明见 [`docs/05-source-table.md`](docs/05-source-table.md#本项目数值表v71的列说明)。
+列说明见 [`docs/05-source-table.md`](docs/05-source-table.md#本项目数值表v72的列说明)。
 未改动的武将备注列是 `—`，说明数值与本项目无关。
 
 ### 一、机动调整
