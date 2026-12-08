@@ -168,13 +168,15 @@ GROWTH_V7 = GROWTH_V6 + [
     (216, 1, 1, 1),       # 凌統 攻 ×1+1 → 每级 6，十级 172（略高于甘寧 167）
 ]
 
-# 变体配置：(改表清单, 成长条目, shim 版本)
+# 变体配置：(改表清单, 成长条目, shim 版本, 条目表 bank)
+# v5~v7 的 tbl_bank=0 是历史 bug，保留以便逐字节复现旧成品；v7.1 修正为 $18。
 CFG = {
-    'v3': (EDITS, GROWTH_V3, 'v4'),
-    'v4': (EDITS, GROWTH_V4, 'v4'),
-    'v5': (EDITS_V5, GROWTH_V5, 'v5'),
-    'v6': (EDITS_V6, GROWTH_V6, 'v5'),
-    'v7': (EDITS_V7, GROWTH_V7, 'v5'),
+    'v3'  : (EDITS,    GROWTH_V3, 'v4', SHIM_SEG),
+    'v4'  : (EDITS,    GROWTH_V4, 'v4', SHIM_SEG),
+    'v5'  : (EDITS_V5, GROWTH_V5, 'v5', 0x00),
+    'v6'  : (EDITS_V6, GROWTH_V6, 'v5', 0x00),
+    'v7'  : (EDITS_V7, GROWTH_V7, 'v5', 0x00),
+    'v7.1': (EDITS_V7, GROWTH_V7, 'v5', SHIM_SEG),
 }
 
 def jsl(a):
@@ -226,8 +228,11 @@ def build_shim(div, tbl_len):
     fx(b_m4, 74); fx(b_m3, 66); fx(b_a1, p_add); fx(b_a2, p_add); fx(b_loop, p_loop)
     return bytes(c)
 
-def build_shim_v5(div, tbl_addr, tbl_len):
+def build_shim_v5(div, tbl_addr, tbl_len, tbl_bank=0x00):
     """v5 版 shim：倍率支持 1/2/3/4，且任何倍率都可加固定数。
+
+    tbl_bank 是条目表所在的 bank。v5~v7 历史版本传 0（当初重构时漏写 bank，
+    导致查表永远不命中、成长条目实际未生效）；v7.1 起必须传 SHIM_SEG=$18。
 
     与 v4 版的区别只有一处 —— 插入 `CMP #$0001 / BEQ m1` 分支（m1 = q + 加数）。
     v4 版对未命中 3/4 的条目一律按 ×2 处理，因此「×1 + 2」这种中间档根本表达不了；
@@ -243,7 +248,10 @@ def build_shim_v5(div, tbl_addr, tbl_len):
         start = len(c)                 # 指令起始下标：相对偏移以「指令结束后」为基准
         e(op, 0)
         fix.append((start, name))
-    def lng(op, addr): e(op, addr & 0xFF, (addr >> 8) & 0xFF, (addr >> 16) & 0xFF)
+    def lng(op, addr):
+        # 长寻址 operand 的第三字节是 bank；tbl_addr 只有 16 位，bank 要单独补上
+        full = addr if op == 0x22 else ((tbl_bank << 16) | addr)
+        e(op, full & 0xFF, (full >> 8) & 0xFF, (full >> 16) & 0xFF)
 
     e(0x22, div & 0xFF, (div >> 8) & 0xFF, (div >> 16) & 0xFF)   # JSL 除法 -> 商在 A
     e(0x85, 0x5E)                       # STA $5E
@@ -291,11 +299,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--rom', required=True)
     ap.add_argument('--out', required=True)
-    ap.add_argument('--variant', default='v7', choices=sorted(CFG),
-                    help='v7=当前版本（默认）  v6/v5/v4/v3=历史版本')
+    ap.add_argument('--variant', default='v7.1', choices=sorted(CFG),
+                    help='v7.1=当前版本（默认，修好成长查表 bank）  v7/v6/v5/v4/v3=历史版本')
     ap.add_argument('--no-noillness', action='store_true')
     a = ap.parse_args()
-    edits, growth, shimver = CFG[a.variant]
+    edits, growth, shimver, tbl_bank = CFG[a.variant]
 
     src = open(a.rom,'rb').read()
     d = bytearray(src)
@@ -317,7 +325,8 @@ def main():
     if any(x != 0xFF for x in d[SHIM_OFF:SHIM_OFF+512]):
         raise SystemExit('空白区 0x%06X 已被占用' % SHIM_OFF)
     tbl = build_table(growth)
-    shim = build_shim_v5(div, TBL_ADDR, len(tbl)) if shimver == 'v5' else build_shim(div, len(tbl))
+    shim = (build_shim_v5(div, TBL_ADDR, len(tbl), tbl_bank)
+            if shimver == 'v5' else build_shim(div, len(tbl)))
     if len(shim) > 0x8A: raise SystemExit('shim %d 字节，超出 0x8A 预留' % len(shim))
     d[SHIM_OFF:SHIM_OFF+len(shim)] = shim
     d[TBL_OFF:TBL_OFF+len(tbl)] = tbl

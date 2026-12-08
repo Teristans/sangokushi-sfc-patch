@@ -12,7 +12,7 @@
 | 补丁 | 效果 | 影响范围 |
 |---|---|---|
 | **无病死** | 年度结算时取消「病死」判定，武将只会战死 | 全局，所有武将 |
-| **武将平衡 v7**（当前版本） | 无病死 + 按演义定位分档校准的初值/成长调整 | 见下方明细 |
+| **武将平衡 v7.1**（当前版本） | 无病死 + 按演义定位分档校准的初值/成长调整 + 修正成长查表 bank | 见下方明细 |
 | 武将平衡 v3 | 内容与 v4 相同，唯一差别是吕蒙政治也 ×3 | 历史版本，已被 v4 取代 |
 | ~~吕蒙成长强化 v1/v2~~ | 已被 v3/v4 取代，v2 有缺陷 | — |
 
@@ -52,38 +52,47 @@ ROM 是受版权保护的作品，不在本仓库中分发。补丁是纯差分�
 > 导致「兵法」分支永远不成立 —— v2 实际效果等同 v1（三项都 ×3）。v3 改用 Y 寄存器传字段号
 > （除法例程有 `PHY`/`PLY`，Y 会被保留），并改用查表结构。**请直接用 v3。**
 
-### 去病死 + 全武将平衡（v7，当前版本）
+### 去病死 + 全武将平衡（v7.1，当前版本）
 
 | 文件 | 基线 | 校验和 |
 |---|---|---|
-| `patches/balance/jp_balance_v7.ips` | 日文原版 | 0x129A |
-| `patches/balance/cht_balance_v7.ips` | 繁中版 | 0xCCE9 |
+| `patches/balance/jp_balance_v7.1.ips` | 日文原版 | 0x12FA |
+| `patches/balance/cht_balance_v7.1.ips` | 繁中版 | 0xCD49 |
+
+v7.1 = v7 的**成长查表 bank 修复**。v5~v7 的 shim 在 4 条长寻址指令里把条目表地址写成
+`$00:B3A0`（生成字节 `DF A0 B3 00`），而表实际在 `$18:B3A0`（文件 `0xC33A0`）。
+结果是查表永远不命中，**所有成长倍率/加数条目从 v5 起实际都没生效**，武将只走原版公式。
+实机现象：吕蒙兵法 2→3 级 79→82、3→4 级 82→85（每级 `⌊79÷20⌋=3`）。
+v7.1 把这 4 个字节改成 `18`，其余与 v7 完全相同（只多 4 字节差分 + 校验和）。
 
 v7 = v6 之上做**全武将分档校准**，按《三国演义》定位把错档武将拉回档位：
 十级攻击 S≥200 / A=165–199 / B=135–164 / C<135，十级兵法 S≥190 / A=160–189 / B=130–159 / C<130。
 只动错档的 12 人，档内不动；华雄维持现状，廖化机动 7 按个人偏好保留。
 相对 v6 的变化见「平衡调整明细」第八节。
 
-规模：改表 59 项、成长条目 24 条、shim 104 字节。
-明细见「平衡调整明细」，完整数值表见 [`data/roster-189-v7.csv`](data/roster-189-v7.csv) /
-[`data/roster-219-v7.csv`](data/roster-219-v7.csv)。
+规模：改表 59 项、成长条目 24 条、shim 104 字节，总差分 316 字节。
+明细见「平衡调整明细」，完整数值表见 [`data/roster-189-v7.1.csv`](data/roster-189-v7.1.csv) /
+[`data/roster-219-v7.1.csv`](data/roster-219-v7.1.csv)。
 
 <details>
-<summary>v6 / v5 / v4 / v3（历史版本，可逐字节复现）</summary>
+<summary>v7 / v6 / v5 / v4 / v3（历史版本，可逐字节复现）</summary>
 
-| 文件 | 基线 | 版本 | 校验和 |
-|---|---|---|---|
-| `patches/balance/jp_balance_v6.ips` | 日文原版 | v6 | 0x22BA |
-| `patches/balance/cht_balance_v6.ips` | 繁中版 | v6 | 0xDD09 |
-| `patches/balance/jp_balance_v5.ips` | 日文原版 | v5 | 0x1D18 |
-| `patches/balance/cht_balance_v5.ips` | 繁中版 | v5 | 0xD767 |
-| `patches/balance/jp_balance_v4.ips` | 日文原版 | v4 | 0x6693 |
-| `patches/balance/cht_balance_v4.ips` | 繁中版 | v4 | 0x20E2 |
-| `patches/balance/jp_balance_v3.ips` | 日文原版 | v3 | 0x6182 |
-| `patches/balance/cht_balance_v3.ips` | 繁中版 | v3 | 0x1BD1 |
+| 文件 | 基线 | 版本 | 校验和 | 成长条目 |
+|---|---|---|---|---|
+| `patches/balance/jp_balance_v7.ips` | 日文原版 | v7 | 0x129A | **未生效（bank bug）** |
+| `patches/balance/cht_balance_v7.ips` | 繁中版 | v7 | 0xCCE9 | **未生效（bank bug）** |
+| `patches/balance/jp_balance_v6.ips` | 日文原版 | v6 | 0x22BA | **未生效（bank bug）** |
+| `patches/balance/cht_balance_v6.ips` | 繁中版 | v6 | 0xDD09 | **未生效（bank bug）** |
+| `patches/balance/jp_balance_v5.ips` | 日文原版 | v5 | 0x1D18 | **未生效（bank bug）** |
+| `patches/balance/cht_balance_v5.ips` | 繁中版 | v5 | 0xD767 | **未生效（bank bug）** |
+| `patches/balance/jp_balance_v4.ips` | 日文原版 | v4 | 0x6693 | 生效 |
+| `patches/balance/cht_balance_v4.ips` | 繁中版 | v4 | 0x20E2 | 生效 |
+| `patches/balance/jp_balance_v3.ips` | 日文原版 | v3 | 0x6182 | 生效 |
+| `patches/balance/cht_balance_v3.ips` | 繁中版 | v3 | 0x1BD1 | 生效 |
 
 v4 = 无病死 + 24 名武将（39 处改表 + 10 条成长条目），与 v3 的唯一差别是**取消吕蒙政治成长**。
 `python balance.py --variant v4`（或 `v3`）可逐字节复现。
+v4/v3 的旧 shim 是手写 bank 字节，所以成长条目生效；v5 重构 `lng()` 时漏了 bank，直到 v7.1 才修好。
 </details>
 
 ## 平衡调整明细
@@ -93,14 +102,14 @@ v4 = 无病死 + 24 名武将（39 处改表 + 10 条成长条目），与 v3 �
 武将编号（ID）是通过 `docs/04-roster.md` 的对照表确定的 —— 属性表本身**没有姓名字段**，
 全部 225 条已反查命名，可直接查。
 
-**改完之后的完整数值表**（按 v7 重算，含出场等级值、十级值、每级增量，以及每个武将「改了什么」）：
+**改完之后的完整数值表**（按 v7.1 重算，含出场等级值、十级值、每级增量，以及每个武将「改了什么」）：
 
-- [`data/roster-189-v7.csv`](data/roster-189-v7.csv) —— 189 年剧本，224 条
-- [`data/roster-219-v7.csv`](data/roster-219-v7.csv) —— 219 年剧本，148 条
-- v6 / v5 / v4 的对应表仍保留（`roster-*-v6.csv` 等），用于比对各次的差异
+- [`data/roster-189-v7.1.csv`](data/roster-189-v7.1.csv) —— 189 年剧本，224 条
+- [`data/roster-219-v7.1.csv`](data/roster-219-v7.1.csv) —— 219 年剧本，148 条
+- v7 / v6 / v5 / v4 的对应表仍保留（`roster-*-v7.csv` 等），用于比对各次的差异
 
-两张表由 `tools/gen_roster_table.py` 生成（默认 `--variant v7`），赋值来源就是下面的明细；
-列说明见 [`docs/05-source-table.md`](docs/05-source-table.md#本项目数值表v7的列说明)。
+两张表由 `tools/gen_roster_table.py` 生成（默认 `--variant v7.1`），赋值来源就是下面的明细；
+列说明见 [`docs/05-source-table.md`](docs/05-source-table.md#本项目数值表v71的列说明)。
 未改动的武将备注列是 `—`，说明数值与本项目无关。
 
 ### 一、机动调整
@@ -196,7 +205,7 @@ v5 起在 `$18:B316` 放一段 **104 字节**的查表代码，`$18:B3A0` 放 **
 
 十级结果对照：
 
-| 武将 | 项 | 初值 | 原版 10 级 | v7 10 级 |
+| 武将 | 项 | 初值 | 原版 10 级 | v7.1 10 级 |
 |---|---|---:|---:|---:|
 | 呂蒙 | 兵法 | 79 | 103 | **183** |
 | 呂蒙 | 攻击 | 85 | 117 | **181** |
@@ -307,7 +316,7 @@ certutil -hashfile "你的ROM.sfc" MD5
 
 ```bash
 # 打补丁（flips 需单独下载，github.com/Alcaro/Flips/releases）
-flips --apply patches/balance/jp_balance_v7.ips "原版.sfc" "输出.sfc"
+flips --apply patches/balance/jp_balance_v7.1.ips "原版.sfc" "输出.sfc"
 ```
 
 #### 方式 C：在线、纯本地
@@ -320,9 +329,11 @@ flips --apply patches/balance/jp_balance_v7.ips "原版.sfc" "输出.sfc"
 
 | 补丁 | 结果 MD5 | 结果 CRC32 |
 |---|---|---|
-| `jp_balance_v7.ips` | `18dd988f9c418f1149e75658eb8c166e` | `22028A1D` |
-| `cht_balance_v7.ips` | `a43b84cce55594e100ded7a931bf9b2c` | `F97C8776` |
-| `jp_balance_v6.ips`（历史） | `c421152e8dfe1c97e2428b70950d2a6c` | `8637B76B` |
+| `jp_balance_v7.1.ips` | `87e9b755fbd3d9df0f97bdd6a4984309` | `8D1FE40E` |
+| `cht_balance_v7.1.ips` | `a48638009197b10ce1803cf4a0097da6` | `CDEE2C0A` |
+| `jp_balance_v7.ips`（历史，成长未生效） | `18dd988f9c418f1149e75658eb8c166e` | `22028A1D` |
+| `cht_balance_v7.ips`（历史，成长未生效） | `a43b84cce55594e100ded7a931bf9b2c` | `F97C8776` |
+| `jp_balance_v6.ips`（历史，成长未生效） | `c421152e8dfe1c97e2428b70950d2a6c` | `8637B76B` |
 | `cht_balance_v6.ips`（历史） | `7c34570e0ceff161a7f2bc95284947d7` | `181BE862` |
 | `jp_balance_v5.ips`（历史） | `60fe518b4d936e4404ec5d5e8044cf7c` | `AA98084D` |
 | `cht_balance_v5.ips`（历史） | `7ce599e1e3e77d2ea90c565fc75bf450` | `B50F8256` |
@@ -335,7 +346,7 @@ flips --apply patches/balance/jp_balance_v7.ips "原版.sfc" "输出.sfc"
 
 MD5 完全一致 → 打得完全正确，可以进游戏了。
 
-v7 共改 316 个字节，分布如下（其余字节必须与原版完全相同）：
+v7.1 共改 316 个字节，分布如下（其余字节必须与原版完全相同）：
 
 ```
 0x007FDC-0x007FDF    4 字节   SNES 校验和（自动重算）
@@ -350,7 +361,7 @@ v7 共改 316 个字节，分布如下（其余字节必须与原版完全相同
 
 ```bash
 cd tools
-python verify_patch.py --rom "原版.sfc" --sfc "输出.sfc" --ips ../patches/balance/jp_balance_v7.ips
+python verify_patch.py --rom "原版.sfc" --sfc "输出.sfc" --ips ../patches/balance/jp_balance_v7.1.ips
 ```
 
 ### 常见问题
@@ -360,7 +371,7 @@ python verify_patch.py --rom "原版.sfc" --sfc "输出.sfc" --ips ../patches/ba
 | 工具提示 `wrong ROM` / `checksum mismatch` / 拒绝打补丁 | 基线版本不对。`cht_*` 打到了日文版，或你手上是别的 Rev / 别的汉化组版本 |
 | 打完游戏黑屏、花屏、文字乱掉 | 补丁位置和这个 ROM 不匹配；或者打了两次 |
 | 打了没效果 | 常见于「在已经打过无病死补丁的 ROM 上再打成长补丁」——本仓库的 IPS **已经是叠加好的**，直接在原版上打一次就行 |
-| 吕蒙升级没变化 | 他初始经验 170 → 成长常数 k=2，**1~2 级本来就不涨**，3 级起才有差别 |
+| 吕蒙升级没变化 | 先用 v7.1：v5~v7 的成长条目因 bank bug 全部未生效。v7.1 下他经验 170 → k=2，**1~2 级本来就不涨**，3 级起每级 +13（79→92→105） |
 
 **IPS 是相对原版的差分，只能打一次。** 别拿它去打已经改过的 ROM。
 
@@ -370,8 +381,8 @@ python verify_patch.py --rom "原版.sfc" --sfc "输出.sfc" --ips ../patches/ba
 
 ```bash
 cd tools
-python balance.py --rom "Yokoyama Mitsuteru Sangokushi (Japan) (Rev 1).sfc" --out jp_balance_v7
-python balance.py --rom "横山光辉三国志 (繁) (v1.2)(混沌星辰)(8Mb).sfc" --out cht_balance_v7
+python balance.py --rom "Yokoyama Mitsuteru Sangokushi (Japan) (Rev 1).sfc" --out jp_balance_v7.1
+python balance.py --rom "横山光辉三国志 (繁) (v1.2)(混沌星辰)(8Mb).sfc" --out cht_balance_v7.1
 ```
 
 脚本会自动识别日文 / 繁中版（靠 `0xC976` 处的除法 JSL 目标区分），重算 SNES 校验和，并生成 `.sfc` 与 `.ips`。
@@ -381,13 +392,14 @@ python balance.py --rom "横山光辉三国志 (繁) (v1.2)(混沌星辰)(8Mb).s
 ```
 --rom      原始 ROM
 --out      输出前缀
---variant  v7（默认）| v6 | v5 | v4 | v3   # v7 当前；v6 上一轮；v5/v4/v3 更早版本
+--variant  v7.1（默认）| v7 | v6 | v5 | v4 | v3   # v7.1 当前；v7~v5 历史（成长未生效）；v4/v3 更早
 --no-noillness   不打无病死
 ```
 
 每个版本的全部改动都写死在 `balance.py` 里：`EDITS` / `EDITS_V5` / `EDITS_V6` / `EDITS_V7` 是改表清单，
 `GROWTH_V3` ~ `GROWTH_V7` 是成长条目，由 `CFG` 组合成变体。
-改值只需编辑对应列表；`--variant v6`/`v5`/`v4`/`v3` 可逐字节复现历史成品（已核对 MD5 一致）。
+`CFG` 的第四项是条目表 bank：v5~v7 固定 `0x00` 以复现旧成品，v7.1 为 `SHIM_SEG=$18`。
+改值只需编辑对应列表；`--variant v7`/`v6`/`v5`/`v4`/`v3` 可逐字节复现历史成品（已核对 MD5 一致）。
 
 其他工具：
 
@@ -398,8 +410,8 @@ python lookup_general.py --rom ROM --sta 90 --atk 85 --tac 79 --pol 68
 # 不启动游戏，预览成长曲线
 python sim_growth.py --rom ROM --id 221 --levels 2-14
 
-# 生成 data/roster-*-v7.csv（默认 v7；--sfc 会跟成品 ROM 逐字节对初值）
-python gen_roster_table.py --sfc ../Sangokushi1_Balance_v7.sfc
+# 生成 data/roster-*-v7.1.csv（默认 v7.1；--sfc 会跟成品 ROM 逐字节对初值）
+python gen_roster_table.py --variant v7.1 --sfc ../Sangokushi1_Balance_v7.1.sfc
 python gen_roster_table.py --variant v6 --sfc ../Sangokushi1_Balance_v6.sfc   # 复现 v6 的表
 
 # 校验成品
@@ -439,15 +451,17 @@ k = 当前等级 − ⌊(初始经验 + 100) ÷ 100⌋
 - [`docs/05-source-table.md`](docs/05-source-table.md) —— 来源数据表 `2021071401.xlsx` 的字段说明、坑与反查方法
 - [`docs/06-lord-capture.md`](docs/06-lord-capture.md) —— 君主能否被收服的机制侦察记录
 - [`data/`](data/) —— 整理后的武将名册 CSV：原版数值（`roster-189` / `roster-219` / `cities`）
-  + 本项目 v7 数值（`roster-189-v7` / `roster-219-v7`），v6 / v5 / v4 的表保留供比对
+  + 本项目 v7.1 数值（`roster-189-v7.1` / `roster-219-v7.1`），v7 / v6 / v5 / v4 的表保留供比对
 
 ## 状态与已知限制
 
 - 无病死：**已实测通过**（207 年 1 月无病死，战死正常保留）。
-- 成长补丁（v1 ~ v7）：**全部只做了静态验证**，尚未在模拟器里跑过。静态验证覆盖：指令编码逐字节核对、
+- 成长补丁：实机反馈确认 **v5~v7 条目因 bank 写错从未生效**（吕蒙 3 级 82、4 级 85）；v7.1 已修正 bank，
+  按公式应为 3 级 92、4 级 105，**待实机复核**。
+  静态验证覆盖：指令编码逐字节核对、
   分支偏移落点（v5 起的 shim 用脚本反汇编逐条核对，7 个分支全部落在指令边界）、堆栈配平、DP 占用、
-  DBR 无关性（一律用长地址 `$18:xxxx`）、属性表越界零改动、IPS 回打一致。
-- **v2 已确认有缺陷**（`$5E` 被除法例程 `STZ` 清零），请用 v7。
+  长寻址 bank 正确性（v7.1 起）、属性表越界零改动、IPS 回打一致。
+- **v2 已确认有缺陷**（`$5E` 被除法例程 `STZ` 清零）、**v5~v7 成长条目未生效**（长寻址 bank=0），请用 v7.1。
 - v5 的第一版 shim 曾因分支回填公式用错基准（操作数下标 vs 指令起始）导致全部落点偏一字节，
   已修正并加了反汇编核对；最终成品是修正后的。
 - 属性表存在**同名武将的异剧本副本**：伊籍在 ID 0 与 224 各一条（属性不同），ID 106 / 158 为另两条无法单独
@@ -457,17 +471,18 @@ k = 当前等级 − ⌊(初始经验 + 100) ÷ 100⌋
 
 ## 待实测清单
 
-v7 涉及的验证点，进游戏后按这几项核对（逐条数值对照用 `data/roster-189-v7.csv`）：
+v7.1 涉及的验证点，进游戏后按这几项核对（逐条数值对照用 `data/roster-189-v7.1.csv`）：
 
 | 项 | 验证点 |
 |---|---|
-| v7 改表 | 顔良 攻击 119（不变，靠成长）；文醜 114；紀靈 115；曹操 政治 130；荀彧 兵法 145；賈詡 兵法 140；关羽 兵法 110；丁奉 攻击 100；周泰 统率 70；姜維 统率 70；吕布 攻击 180；黄忠 体力 105；凌統 攻击 118 |
-| v7 十级值 | 顔良 155、文醜 149、紀靈 145、黄忠 172、曹操 政 160、荀彧 法 187、賈詡 法 182、关羽 法 150、丁奉 135、吕布 234、凌統 172 |
+| v7.1 改表 | 顔良 攻击 119（不变，靠成长）；文醜 114；紀靈 115；曹操 政治 130；荀彧 兵法 145；賈詡 兵法 140；关羽 兵法 110；丁奉 攻击 100；周泰 统率 70；姜維 统率 70；吕布 攻击 180；黄忠 体力 105；凌統 攻击 118 |
+| v7.1 十级值 | 顔良 155、文醜 149、紀靈 145、黄忠 172、曹操 政 160、荀彧 法 187、賈詡 法 182、关羽 法 150、丁奉 135、吕布 234、凌統 172 |
 | v6 改表 | 張任 兵法 90；徐榮 体力 101、攻击 110、兵法 90 |
 | v6 十级值 | 張任 兵法 118（每级 4）；徐榮 攻击 140（每级 6）、兵法 110（每级 4） |
 | 前几轮改表 | 関平 体力 103；馬岱 体力 105；袁煕/袁尚/袁譚 兵法 60；凌統 101/123/90/73、甘寧 仍是 99/125/92/77 |
 | 前几轮十级值 | 曹休 144、関平 146、王双 143、法正 兵 161 / 政 160、馬岱 141、李典/曹洪 140、曹仁/樂進 137、董卓 139 |
-| shim 分支 | 若上述十级值仍等于原版，说明 `×1+加数` 分支没走到 —— 先怀疑 shim 没生效 |
+| shim 生效 | 吕蒙兵法 3 级应为 92、4 级 105、十级 183；若仍是 82/85 说明用的是 v5~v7 旧 ROM 或旧存档未触发重算 |
+| shim 分支 | 顔良/黄忠/凌統 若仍等于原版，说明 `×1+加数` 分支没走到 —— 先怀疑 shim 没生效 |
 | 无回归 | 未列出的武将数值与升级收益必须与原来完全一致 |
 
 ## 声明

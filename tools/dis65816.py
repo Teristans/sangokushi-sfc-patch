@@ -96,7 +96,9 @@ def dis(d, start, n, basebank=None, m16=True, x16=True):
         mn, mode = OP[op]
         sz = SIZE[mode]
         if mode == 'imm8':
-            if op in (0xA2, 0xA0, 0xE0, 0xC0):
+            if op in (0xC2, 0xE2):       # REP/SEP 的立即数恒为 8 位
+                sz = 2
+            elif op in (0xA2, 0xA0, 0xE0, 0xC0):
                 sz = 2 if X == 8 else 3
             else:
                 sz = 2 if M == 8 else 3

@@ -85,11 +85,11 @@ def pick_id(row, table, by):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--sfc', help='成品 ROM，用于校验属性表初值')
-    ap.add_argument('--variant', default='v7', choices=sorted(CFG))
+    ap.add_argument('--variant', default='v7.1', choices=sorted(CFG))
     a = ap.parse_args()
 
     global GROW, EDITS_SEL
-    EDITS_SEL, growth, _ = CFG[a.variant]
+    EDITS_SEL, growth, _, _ = CFG[a.variant]
     GROW = {(i, f): (m, x) for i, f, m, x in growth}
     tag_v = a.variant
 
