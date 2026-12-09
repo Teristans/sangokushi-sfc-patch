@@ -12,8 +12,8 @@
 | 补丁 | 效果 | 影响范围 |
 |---|---|---|
 | **无病死** | 年度结算时取消「病死」判定，武将只会战死 | 全局，所有武将 |
-| **武将数值调整 v7.2**（当前版本） | 无病死 + 分档校准 + 成长 bank 修复 + 太史慈任意势力可发现 | 见下方明细 |
-| 历史版本 v3 ~ v7.1 | 逐步迭代的中间版本，IPS 保留供比对 | 见「补丁清单」 |
+| **武将数值调整 v7.3**（当前版本） | 无病死 + 分档校准 + 成长 bank 修复 + 太史慈任意势力可发现 + 离间界面按政治显示/排序 | 见下方明细 |
+| 历史版本 v3 ~ v7.2 | 逐步迭代的中间版本，IPS 保留供比对 | 见「补丁清单」 |
 
 两个补丁可以叠加，也各自独立。仓库提供的 IPS 都是叠加好的成品。
 
@@ -37,24 +37,26 @@ ROM 是受版权保护的作品，不在本仓库中分发。补丁是纯差分�
 | `patches/no-illness/jp_no-illness_v12.ips` | 日文原版 | 0xCE4E |
 | `patches/no-illness/cht_no-illness_v1.ips` | 繁中版 | 0x889D |
 
-### 去病死 + 武将数值调整（v7.2，当前版本）
+### 去病死 + 武将数值调整（v7.3，当前版本）
 
 | 文件 | 基线 | 校验和 |
 |---|---|---|
-| `patches/balance/jp_balance_v7.2.ips` | 日文原版 | 0x12F8 |
-| `patches/balance/cht_balance_v7.2.ips` | 繁中版 | 0xCD47 |
+| `patches/balance/jp_balance_v7.3.ips` | 日文原版 | 0x12FD |
+| `patches/balance/cht_balance_v7.3.ips` | 繁中版 | 0xCD4C |
 
+v7.3 在 v7.2 基础上，把离间计相关界面 5 处「按兵法取值」改为「按政治取值」（每处 1 字节）。
 v7.2 在 v7.1 基础上把太史慈的在野状态从「孙坚军专属」改为「任意势力 50% 随机发现」（1 字节）。
 v7.1 修复了 v5~v7 成长查表的 bank 错误（`$00:B3A0` → `$18:B3A0`）——此前所有成长条目从未生效。
 v7 按《三国演义》定位对 13 名错档武将做了分档校准，档内不动。
 
-改表 59 项、成长条目 24 条，总差分 317 字节。完整数值见下方数据表。
+改表 59 项、成长条目 24 条，总差分 322 字节。完整数值见下方数据表。
 
 <details>
-<summary>历史版本（v7.1 / v7 / v6 / v5 / v4 / v3，可逐字节复现）</summary>
+<summary>历史版本（v7.2 / v7.1 / v7 / v6 / v5 / v4 / v3，可逐字节复现）</summary>
 
 | 版本 | 日文 IPS | 繁中 IPS | 成长条目 |
 |---|---|---|---|
+| v7.2 | `jp_balance_v7.2.ips` | `cht_balance_v7.2.ips` | 生效 |
 | v7.1 | `jp_balance_v7.1.ips` | `cht_balance_v7.1.ips` | 生效 |
 | v7 | `jp_balance_v7.ips` | `cht_balance_v7.ips` | 未生效（bank bug） |
 | v6 | `jp_balance_v6.ips` | `cht_balance_v6.ips` | 未生效（bank bug） |
@@ -125,7 +127,7 @@ certutil -hashfile "你的ROM.sfc" MD5
 
 ```bash
 # 打补丁（flips 需单独下载，github.com/Alcaro/Flips/releases）
-flips --apply patches/balance/jp_balance_v7.2.ips "原版.sfc" "输出.sfc"
+flips --apply patches/balance/jp_balance_v7.3.ips "原版.sfc" "输出.sfc"
 ```
 
 #### 方式 C：在线、纯本地
@@ -138,8 +140,10 @@ flips --apply patches/balance/jp_balance_v7.2.ips "原版.sfc" "输出.sfc"
 
 | 补丁 | 结果 MD5 | 结果 CRC32 |
 |---|---|---|
-| `jp_balance_v7.2.ips` | `9b8eab2cce51b1ea32f4bbae4dea90bc` | `C19F3F9D` |
-| `cht_balance_v7.2.ips` | `944f10ce90d52cc1ecd096e66e0e89f3` | `59089D09` |
+| `jp_balance_v7.3.ips` | `d512527dc1f2145d1829542dd3398c06` | `385C5CF7` |
+| `cht_balance_v7.3.ips` | `7f76da14872f4abe807e0500099b723b` | `27114F79` |
+| `jp_balance_v7.2.ips`（历史） | `9b8eab2cce51b1ea32f4bbae4dea90bc` | `C19F3F9D` |
+| `cht_balance_v7.2.ips`（历史） | `944f10ce90d52cc1ecd096e66e0e89f3` | `59089D09` |
 | `jp_balance_v7.ips`（历史，成长未生效） | `18dd988f9c418f1149e75658eb8c166e` | `22028A1D` |
 | `cht_balance_v7.ips`（历史，成长未生效） | `a43b84cce55594e100ded7a931bf9b2c` | `F97C8776` |
 | `jp_balance_v6.ips`（历史，成长未生效） | `c421152e8dfe1c97e2428b70950d2a6c` | `8637B76B` |
@@ -153,7 +157,7 @@ flips --apply patches/balance/jp_balance_v7.2.ips "原版.sfc" "输出.sfc"
 
 MD5 完全一致 → 打得完全正确，可以进游戏了。
 
-v7.2 共改 317 个字节，分布如下（其余字节必须与原版完全相同）：
+v7.3 共改 322 个字节，分布如下（其余字节必须与原版完全相同）：
 
 ```
 0x007FDC-0x007FDF    4 字节   SNES 校验和（自动重算）
@@ -163,13 +167,14 @@ v7.2 共改 317 个字节，分布如下（其余字节必须与原版完全相�
 0x0C33A0-0x0C342F  144 字节   24 条成长条目
 0x021800 起 59 个零散字节    武将属性表改动（见上方明细表）
 0x024300（繁中 0x0242FC）  1 字节   太史慈在野状态 +0: 3→1
+0x00F158 / 0x00EF79 / 0x007017 / 0x00790B / 0x0070E4  5 字节   离间界面 兵法→政治（繁中对应偏移见「界面修正」表）
 ```
 
 也可以用仓库里的脚本自动核验，它会逐项比对位置、校验和、属性表是否被误改：
 
 ```bash
 cd tools
-python verify_patch.py --rom "原版.sfc" --sfc "输出.sfc" --ips ../patches/balance/jp_balance_v7.2.ips
+python verify_patch.py --rom "原版.sfc" --sfc "输出.sfc" --ips ../patches/balance/jp_balance_v7.3.ips
 ```
 
 ### 常见问题
@@ -186,8 +191,8 @@ python verify_patch.py --rom "原版.sfc" --sfc "输出.sfc" --ips ../patches/ba
 
 ```bash
 cd tools
-python balance.py --rom "Yokoyama Mitsuteru Sangokushi (Japan) (Rev 1).sfc" --out jp_balance_v7.2
-python balance.py --rom "横山光辉三国志 (繁) (v1.2)(混沌星辰)(8Mb).sfc" --out cht_balance_v7.2
+python balance.py --rom "Yokoyama Mitsuteru Sangokushi (Japan) (Rev 1).sfc" --out jp_balance_v7.3
+python balance.py --rom "横山光辉三国志 (繁) (v1.2)(混沌星辰)(8Mb).sfc" --out cht_balance_v7.3
 ```
 
 脚本会自动识别日文 / 繁中版（靠 `0xC976` 处的除法 JSL 目标区分），重算 SNES 校验和，并生成 `.sfc` 与 `.ips`。
@@ -197,14 +202,15 @@ python balance.py --rom "横山光辉三国志 (繁) (v1.2)(混沌星辰)(8Mb).s
 ```
 --rom      原始 ROM
 --out      输出前缀
---variant  v7.2（默认）| v7.1 | v7 | v6 | v5 | v4 | v3   # v7.2 当前；v7~v5 历史（成长未生效）；v4/v3 更早
+--variant  v7.3（默认）| v7.2 | v7.1 | v7 | v6 | v5 | v4 | v3   # v7.3 当前；v7~v5 历史（成长未生效）；v4/v3 更早
 --no-noillness   不打无病死
 ```
 
 每个版本的全部改动都写死在 `balance.py` 里：`EDITS` / `EDITS_V5` / `EDITS_V6` / `EDITS_V7` 是改表清单，
 `GROWTH_V3` ~ `GROWTH_V7` 是成长条目，由 `CFG` 组合成变体。
-`CFG` 的第四项是条目表 bank：v5~v7 固定 `0x00` 以复现旧成品，v7.1 / v7.2 为 `SHIM_SEG=$18`。
-v7.2 的太史慈改动由 `TAISHICI_ENTRY`（按版本定位条目）单独处理。
+`CFG` 的第四项是条目表 bank：v5~v7 固定 `0x00` 以复现旧成品，v7.1 / v7.2 / v7.3 为 `SHIM_SEG=$18`。
+v7.2 / v7.3 的太史慈改动由 `TAISHICI_ENTRY`（按版本定位条目）单独处理；
+v7.3 的离间界面 5 处字段改动由 `UI_TACTICS_FIELD`（按版本定位偏移）单独处理。
 改值只需编辑对应列表；`--variant v7`/`v6`/`v5`/`v4`/`v3` 可逐字节复现历史成品（已核对 MD5 一致）。
 
 其他工具：
@@ -255,6 +261,7 @@ k = 当前等级 − ⌊(初始经验 + 100) ÷ 100⌋
 [`docs/05` 来源数据表](docs/05-source-table.md) ·
 [`docs/06` 君主收服侦察](docs/06-lord-capture.md) ·
 [`docs/07` 太史慈发现条件](docs/07-taishici-discovery.md) ·
+[`docs/08` 离间界面修正](docs/08-tactics-ui.md) ·
 [`data/` 名册 CSV](data/)
 
 ## 计策判定机制：离间计吃政治＋仁德，不吃兵法
@@ -281,19 +288,32 @@ k = 当前等级 − ⌊(初始经验 + 100) ÷ 100⌋
 | 魯粛（出场 132＋88＝220） | 220 | 必成功，扣 3~6 点 |
 
 呂蒙政治未随成长提升（按用户要求取消政治成长），是他离间效果差的直接原因。
-本仓库的数值补丁不含对此判定的改动；若要让兵法参与离间，需要另行插桩改写 `$B579`。
+本仓库的数值补丁**不改 `$01:B579` 的判定公式**；若要让兵法参与离间，需要另行插桩改写 `$B579`。
+
+### v7.3 界面修正：离间相关「兵法」显示/排序改用政治
+
+判定吃政治＋仁德，但界面却按兵法取值，容易误导。v7.3 把以下 5 处 `LDA $0806,Y`（兵法）改成 `LDA $0807,Y`（政治），让界面与判定口径一致：
+
+| 改点 | 作用 | 日文 | 繁中 |
+|---|---|---|---|
+| 排序评分 `$00:F145` | 离间选将列表的排序键（经验÷5＋政治） | `0xF158` | `0xF153` |
+| 施法资格 `$01:EF78` | 谁能进入候选的门槛（政治查阈值表） | `0xEF79` | `0xEF74` |
+| 属性页显示 A/B/C | 武将面板「兵法」格的值来源 | `0x7017`/`0x790B`/`0x70E4` | `0x7007`/`0x78FB`/`0x70D4` |
+
+> 说明：面板上那格**标签文字**仍是「兵法」二字未改（字模图块逆向不完整，改字有画面风险）；
+> 本版只改数值来源与排序/资格口径。若需把标签字也换成「政治」，需在模拟器里抓一次属性页 VRAM 后继续。
 
 ## 状态与已知限制
 
 - 无病死已实测通过；成长补丁 v7.2 修正了 v5~v7 的 bank bug，按公式吕蒙 3 级 92、4 级 105，**待实机复核**。
-- 静态验证覆盖：指令编码、分支落点、堆栈配平、bank 正确性、属性表越界、IPS 回打一致、太史慈条目 1 字节差分。
+- 静态验证覆盖：指令编码、分支落点、堆栈配平、bank 正确性、属性表越界、IPS 回打一致、太史慈条目 1 字节差分、离间界面 5 处字段差分。
 - 只支持日文 Rev 1 与混沌星辰 v1.2 繁中版；别的版本 `balance.py` 会直接拒绝。
 - 属性表有同名武将的异剧本副本（伊籍 ID 0/224，ID 106/158），属原版数据。
 - 汉化改文风已搁置：文本经变长位编码，需自写编解码器。
 
 ## 待实测清单
 
-用 v7.2 重开一局（或用游戏自带存档触发重算）后核对：
+用 v7.3 重开一局（或用游戏自带存档触发重算）后核对：
 
 | 项 | 要点 |
 |---|---|
@@ -301,6 +321,7 @@ k = 当前等级 − ⌊(初始经验 + 100) ÷ 100⌋
 | 关键顺序 | 吕布 234 > 張飛 231；顔良 155 > 文醜 149；凌統 172 > 甘寧 167 |
 | v6/v7 改表 | 張任兵法 90（十级 118）；徐榮 体 101/攻 110/法 90（十级攻 140）；曹操政治 130 |
 | 太史慈 | 194 年后用非孙坚势力在青州反复搜索可发现（50% 随机） |
+| 离间界面 | 选将列表按政治排序、施法资格按政治、面板「兵法」格显示政治值 |
 | 无回归 | 未列出的武将数值与升级收益与原来一致 |
 
 逐条数值对照用 `data/roster-189-v7.2.csv`。

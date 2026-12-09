@@ -175,6 +175,28 @@ GROWTH_V7 = GROWTH_V6 + [
     (216, 1, 1, 1),       # 凌統 攻 ×1+1 → 每级 6，十级 172（略高于甘寧 167）
 ]
 
+# ---------------------------------------------------------------------------
+# v7.3：离间计相关界面「兵法」改用「政治」显示/排序/资格
+#
+# 背景：离间计判定（$01:B579）实际吃「施法方政治 + 仁德」，完全不吃兵法；
+#       但游戏界面有三处仍按兵法取值，造成误导：
+#   1. 排序评分 $00:F145：LDA $0806,Y（兵法）参与候选武将排序
+#   2. 施法资格筛选 $01:EF78：LDA $0806,Y（兵法）查阈值表 $EE66,X
+#   3. 属性页显示三处 $00:F016 / $00:790A / $00:70E3：读 +6 兵法写显示缓冲
+# 本版把这 5 处的 +6（兵法）改为 +7（政治），与判定口径一致（仅政治，单字节替换）。
+# 标签文字「兵法→政治」因字模图块逆向不完整暂不改（见 README）。
+#
+# 两版偏移（日文 / 繁中）：均为 B9 06 08 序列中「06」所在字节（即 +6 兵法 → +7 政治）。
+#   排序评分  0xF158 / 0xF153   （$F145 内，B9 06 08 29 FF 00 18 65 5A）
+#   施法资格  0xEF79 / 0xEF74   （B9 06 08 29 FF 00 AA A9 0C 00）
+#   属性显示A 0x7017 / 0x7007   （B9 06 08 A2 3E 00）
+#   属性显示B 0x790B / 0x78FB   （B9 06 08 A2 42 00）
+#   属性显示C 0x70E4 / 0x70D4   （B9 06 08 A2 54 00）
+UI_TACTICS_FIELD = {
+    0x01D8FC: [0xF158, 0xEF79, 0x7017, 0x790B, 0x70E4],   # 日文版
+    0x01D8F7: [0xF153, 0xEF74, 0x7007, 0x78FB, 0x70D4],   # 繁中版
+}
+
 # 变体配置：(改表清单, 成长条目, shim 版本, 条目表 bank)
 # v5~v7 的 tbl_bank=0 是历史 bug，保留以便逐字节复现旧成品；v7.1 修正为 $18。
 CFG = {
@@ -185,6 +207,7 @@ CFG = {
     'v7'  : (EDITS_V7, GROWTH_V7, 'v5', 0x00),
     'v7.1': (EDITS_V7, GROWTH_V7, 'v5', SHIM_SEG),
     'v7.2': (EDITS_V7, GROWTH_V7, 'v5', SHIM_SEG),   # + 太史慈在野表 +0: 3→1
+    'v7.3': (EDITS_V7, GROWTH_V7, 'v5', SHIM_SEG),   # v7.2 + 离间界面 兵法→政治
 }
 
 def jsl(a):
@@ -307,8 +330,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--rom', required=True)
     ap.add_argument('--out', required=True)
-    ap.add_argument('--variant', default='v7.2', choices=sorted(CFG),
-                    help='v7.2=当前版本（默认，= v7.1 + 太史慈任意势力可发现）  v7.1/v7/v6/v5/v4/v3=历史版本')
+    ap.add_argument('--variant', default='v7.3', choices=sorted(CFG),
+                    help='v7.3=当前版本（= v7.2 + 离间界面 兵法→政治）  v7.2/v7.1/v7/v6/v5/v4/v3=历史版本')
     ap.add_argument('--no-noillness', action='store_true')
     a = ap.parse_args()
     edits, growth, shimver, tbl_bank = CFG[a.variant]
@@ -330,11 +353,17 @@ def main():
         if d[p] != o: raise SystemExit('ID%d 偏移%d 期望 %d 实际 %d' % (i,f,o,d[p]))
         d[p] = n
 
-    if a.variant == 'v7.2':
+    if a.variant in ('v7.2', 'v7.3'):
         p = TAISHICI_ENTRY[div]
         if d[p] != 3: raise SystemExit('太史慈在野条目 0x%06X 的 +0 期望 3 实际 %d' % (p,d[p]))
         d[p] = 1
         print('太史慈在野条目 0x%06X: +0 3→1（势力专属→任意势力随机发现）' % p)
+
+    if a.variant == 'v7.3':
+        for off in UI_TACTICS_FIELD[div]:
+            if d[off] != 0x06: raise SystemExit('0x%06X 期望 06(兵法) 实际 %02X' % (off, d[off]))
+            d[off] = 0x07
+        print('离间界面 5 处 兵法→政治：%s' % ', '.join('0x%06X' % o for o in UI_TACTICS_FIELD[div]))
 
     if any(x != 0xFF for x in d[SHIM_OFF:SHIM_OFF+512]):
         raise SystemExit('空白区 0x%06X 已被占用' % SHIM_OFF)
