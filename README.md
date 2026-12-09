@@ -12,7 +12,7 @@
 | 补丁 | 效果 | 影响范围 |
 |---|---|---|
 | **无病死** | 年度结算时取消「病死」判定，武将只会战死 | 全局，所有武将 |
-| **武将数值调整 v7.3**（当前版本） | 无病死 + 分档校准 + 成长 bank 修复 + 太史慈任意势力可发现 + 离间界面按政治显示/排序 | 见下方明细 |
+| **武将数值调整 v8.1**（当前版本） | 无病死 + 分档校准 + 成长 bank 修复 + 太史慈任意势力可发现 + 离间界面按政治显示/排序 | 见下方明细 |
 | 历史版本 v3 ~ v7.2 | 逐步迭代的中间版本，IPS 保留供比对 | 见「补丁清单」 |
 
 两个补丁可以叠加，也各自独立。仓库提供的 IPS 都是叠加好的成品。
@@ -133,7 +133,7 @@ certutil -hashfile "你的ROM.sfc" MD5
 
 ```bash
 # 打补丁（flips 需单独下载，github.com/Alcaro/Flips/releases）
-flips --apply patches/balance/jp_balance_v7.3.ips "原版.sfc" "输出.sfc"
+flips --apply patches/balance/jp_balance_v8.1.ips "原版.sfc" "输出.sfc"
 ```
 
 #### 方式 C：在线、纯本地
@@ -146,7 +146,9 @@ flips --apply patches/balance/jp_balance_v7.3.ips "原版.sfc" "输出.sfc"
 
 | 补丁 | 结果 MD5 | 结果 CRC32 |
 |---|---|---|
-| `jp_balance_v7.3.ips` | `7b3789866b1665790525ea301d6f1b5a` | `77C8196A` |
+| `jp_balance_v8.1.ips` | `b99ffc729152bc29f48e37c22eb933d1` | `8F59B929` |
+| `cht_balance_v8.1.ips` | `79c7a9373779528a09ce84c97a09f04e` | `C314A291` |
+| `jp_balance_v7.3.ips`（历史） | `7b3789866b1665790525ea301d6f1b5a` | `77C8196A` |
 | `cht_balance_v7.3.ips` | `fce15a037b926dc11a5e71a80b2a6607` | `46790DAE` |
 | `jp_balance_v7.2.ips`（历史） | `9b8eab2cce51b1ea32f4bbae4dea90bc` | `C19F3F9D` |
 | `cht_balance_v7.2.ips`（历史） | `944f10ce90d52cc1ecd096e66e0e89f3` | `59089D09` |
@@ -163,7 +165,11 @@ flips --apply patches/balance/jp_balance_v7.3.ips "原版.sfc" "输出.sfc"
 
 MD5 完全一致 → 打得完全正确，可以进游戏了。
 
-v7.3 共改 319 个字节，分布如下（其余字节必须与原版完全相同）：
+v7.3 共改 319 个字节。v8.1 在 v7.3 基础上只差 4 字节：表 C（文件 `0xC18C2`）里
+候选信息框「兵法」那两格的词条，`word40` `0x01A4 → 0x01A2`、`word41` `0x01B2 → 0x01B9`。
+想从 v7.3 成品手工升到 v8.1，改这 4 字节后重算 SNES 校验和即可。
+
+v7.3 的 319 字节分布如下（其余字节必须与原版完全相同）：
 
 ```
 0x007FDC-0x007FDF    4 字节   SNES 校验和（自动重算）
@@ -180,7 +186,7 @@ v7.3 共改 319 个字节，分布如下（其余字节必须与原版完全相�
 
 ```bash
 cd tools
-python verify_patch.py --rom "原版.sfc" --sfc "输出.sfc" --ips ../patches/balance/jp_balance_v7.3.ips
+python verify_patch.py --rom "原版.sfc" --sfc "输出.sfc" --ips ../patches/balance/jp_balance_v8.1.ips
 ```
 
 ### 常见问题
@@ -217,6 +223,8 @@ python balance.py --rom "横山光辉三国志 (繁) (v1.2)(混沌星辰)(8Mb).s
 `CFG` 的第四项是条目表 bank：v5~v7 固定 `0x00` 以复现旧成品，v7.1 / v7.2 / v7.3 为 `SHIM_SEG=$18`。
 v7.2 / v7.3 的太史慈改动由 `TAISHICI_ENTRY`（按版本定位条目）单独处理；
 v7.3 的离间界面 3 处字段改动由 `UI_TACTICS_FIELD`（按版本定位偏移）单独处理。
+**v7.4 起的界面标签改动没有写进脚本**（只是表 C 的两个词条），脚本最高复现到 v7.3；
+要用脚本路线拿到 v8.1，先出 v7.3 成品，再按上一节「4 字节」说明改表 C 并重算校验和即可。
 改值只需编辑对应列表；`--variant v7`/`v6`/`v5`/`v4`/`v3` 可逐字节复现历史成品（已核对 MD5 一致）。
 
 其他工具：
