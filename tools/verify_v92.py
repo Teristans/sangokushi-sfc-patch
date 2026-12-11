@@ -42,7 +42,7 @@ def base_world(victim=7, lord_f=2, faction_flag=0x00):
 
 def run_s1(slot=0, victim=7):
     """模拟 $EA12 走到 $EA2C 时的状态：A = (+0/+1)&$FF00, Y = 22*victim, X = 槽号"""
-    cpu = CPU(S1_CODE, base=0xB800)
+    cpu = CPU(S1_CODE, base=0xC000)
     cpu.a = (r8(rec(victim) + 1) << 8)       # 原 $EA29 的结果
     cpu.x = slot
     cpu.y = 22 * victim
@@ -57,7 +57,7 @@ def run_s1(slot=0, victim=7):
 
 
 def run_s2(f=2, cand=0xFFFF):
-    cpu = CPU(S2_CODE, base=0xB900)
+    cpu = CPU(S2_CODE, base=0xC200)
     cpu.a = 0x2222; cpu.x = 0x5555; cpu.y = 5 * f
     cpu.p = 0x00
     w16(0x0450, f)
