@@ -146,8 +146,9 @@ class CPU:
                 if self.x8: w8(a, self.x)
                 else: w16(a, self.x)
             elif op == 0x9C:
-                a = self.c[self.pc] | (self.c[self.pc + 1] << 8) | (self.c[self.pc + 2] << 16)
-                self.pc += 3
+                # 真实 65816：9C = STZ abs（2 字节地址），没有 STZ long。
+                a = self.c[self.pc] | (self.c[self.pc + 1] << 8)
+                self.pc += 2
                 w16(a, 0) if not self.m8 else w8(a, 0)
             elif op == 0x85:
                 a = self.c[self.pc]; self.pc += 1

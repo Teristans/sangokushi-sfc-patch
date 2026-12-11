@@ -130,7 +130,14 @@ class Asm:
     def sta_lx(self, a):  self.emit('STA $%06X,X' % a, 0x9F, a & 0xFF, (a >> 8) & 0xFF, a >> 16)
     def adc_l(self, a):   self.emit('ADC $%06X' % a, 0x6F, a & 0xFF, (a >> 8) & 0xFF, a >> 16)
     def cmp_l(self, a):   self.emit('CMP $%06X' % a, 0xCF, a & 0xFF, (a >> 8) & 0xFF, a >> 16)
-    def stz_l(self, a):   self.emit('STZ $%06X' % a, 0x9C, a & 0xFF, (a >> 8) & 0xFF, a >> 16)
+    def stz_l(self, a):
+        # 65816 没有 STZ long：0x9C 是 STZ abs（3 字节），旧代码发 4 字节，
+        # 多出的 bank 字节被 CPU 当操作码 -> 指令流跑飞（v9.2 第二次实机卡死的根因）。
+        # 改用 PHA; LDA #$0000; STA long; PLA：全合法且保护 A。
+        self.emit('PHA (保护A)', 0x48)
+        self.lda_i(0)
+        self.sta_l(a)
+        self.emit('PLA (恢复A)', 0x68)
     def ldx_i(self, v):   self.emit('LDX #$%04X' % v, 0xA2, v & 0xFF, v >> 8)
     # 注意：65816 没有 LDX long/STX long。此前这里的 stx_l/ldx_l 用
     # 0x8E/0xAE + 3 字节地址生成了非法指令（真实 CPU 按 abs 只吃 2 字节），
