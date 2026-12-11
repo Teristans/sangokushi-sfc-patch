@@ -84,7 +84,7 @@ Windows 上算校验：`certutil -hashfile "输出.sfc" MD5`。
 | [`docs/05`](docs/05-source-table.md) · [`07`](docs/07-taishici-discovery.md) | 来源数据表、太史慈发现条件 |
 | [`docs/06`](docs/06-lord-capture.md) | 君主收服：机制、六个钩子、降服概率表 |
 | [`docs/08`](docs/08-tactics-ui.md) · [`09`](docs/09-localization-analysis.md) | 计策界面修正与离间公式、汉化分析 |
-| [`data/`](data/) | 名册 CSV（189 / 219 剧本，含改动备注） |
+| [`data/`](data/) | 名册 CSV（189 / 219 剧本，含改动备注）；`roster-*-v9.6.csv` 是当前版本快照，数值与 `v7.2` 相同（v8/v9 只改机制、不动属性表） |
 | [`tools/`](tools/) | 生成、反汇编、校验脚本（`build_v96.py` / `verify_v96.py` 等） |
 
 ## 声明
