@@ -37,10 +37,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sangokushi import fix_checksum, make_ips, apply_ips, checksum_state
 
-JP_IN = r'D:/Games/SFC/Sangokushi1_Balance_v8.2.sfc'
-CHT_IN = r'D:/Games/SFC/Sangokushi1_CHT_Balance_v8.2.sfc'
-JP_OUT = r'D:/Games/SFC/Sangokushi1_Balance_v8.5.sfc'
-CHT_OUT = r'D:/Games/SFC/Sangokushi1_CHT_Balance_v8.5.sfc'
+JP_IN = r'D:/Game/SFC/Sangokushi1_Balance_v8.2.sfc'
+CHT_IN = r'D:/Game/SFC/Sangokushi1_CHT_Balance_v8.2.sfc'
+JP_OUT = r'D:/Game/SFC/Sangokushi1_Balance_v8.5.sfc'
+CHT_OUT = r'D:/Game/SFC/Sangokushi1_CHT_Balance_v8.5.sfc'
 IPS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'patches', 'balance')
 
 SHIM_BANK = 0x18

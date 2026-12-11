@@ -44,7 +44,7 @@ v9.2 的做法：把改写挪到写 $C0 的那一刻（$EA2C），当场归顺�
 import hashlib
 import os
 
-BASE = r'D:/Games/SFC'
+BASE = r'D:/Game/SFC'
 SHIM1_FILE = 0xC4000          # $18:C000
 SHIM2_FILE = 0xC4200          # $18:C200
 SHIM_BANK = 0x18

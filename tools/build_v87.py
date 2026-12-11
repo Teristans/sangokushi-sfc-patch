@@ -25,12 +25,12 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sangokushi import fix_checksum, make_ips
 
-JP_SRC = r'D:/Games/SFC/Sangokushi1_Balance_v8.2.sfc'
-CT_SRC = r'D:/Games/SFC/Sangokushi1_CHT_Balance_v8.2.sfc'
-JP_ORIG = r'D:/Games/SFC/Yokoyama Mitsuteru Sangokushi (Japan) (Rev 1).sfc'
-CT_ORIG = r'D:/Games/SFC/横山光辉三国志 (繁) (v1.2)(混沌星辰)(8Mb).sfc'
-JP_OUT = r'D:/Games/SFC/Sangokushi1_Balance_v8.7.sfc'
-CT_OUT = r'D:/Games/SFC/Sangokushi1_CHT_Balance_v8.7.sfc'
+JP_SRC = r'D:/Game/SFC/Sangokushi1_Balance_v8.2.sfc'
+CT_SRC = r'D:/Game/SFC/Sangokushi1_CHT_Balance_v8.2.sfc'
+JP_ORIG = r'D:/Game/SFC/Yokoyama Mitsuteru Sangokushi (Japan) (Rev 1).sfc'
+CT_ORIG = r'D:/Game/SFC/横山光辉三国志 (繁) (v1.2)(混沌星辰)(8Mb).sfc'
+JP_OUT = r'D:/Game/SFC/Sangokushi1_Balance_v8.7.sfc'
+CT_OUT = r'D:/Game/SFC/Sangokushi1_CHT_Balance_v8.7.sfc'
 IPS_DIR = r'C:/Users/Smart/WorkBuddy/2026-12-06-09-11-09/repo/patches/balance'
 
 SHIM_BANK = 0x18

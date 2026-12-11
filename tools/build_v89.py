@@ -27,7 +27,7 @@ v8.9：让「破壊」那支的武将信息框显示「兵法」，其余三支�
 import hashlib
 import os
 
-BASE = r'D:/Games/SFC'
+BASE = r'D:/Game/SFC'
 SHIM_FILE = 0xC3430          # $18:B430 空白区
 SHIM_BANK = 0x18
 

@@ -40,7 +40,7 @@ v9.0：单挑中「敌方君主且其势力只剩他一人」→ 不战死，改
 import hashlib
 import os
 
-BASE = r'D:/Games/SFC'
+BASE = r'D:/Game/SFC'
 SHIM_FILE = 0xC3500          # $18:B500 空白区
 SHIM_BANK = 0x18
 

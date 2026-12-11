@@ -19,8 +19,8 @@ probeB：把例程 C（信息框）的 6 个数值格临时改成直接显示 6 
 import hashlib
 import os
 
-SRC = r'D:/Games/SFC/Sangokushi1_Balance_v8.2.sfc'
-DST = r'D:/Games/SFC/Sangokushi1_probeB.sfc'
+SRC = r'D:/Game/SFC/Sangokushi1_Balance_v8.2.sfc'
+DST = r'D:/Game/SFC/Sangokushi1_probeB.sfc'
 
 # (偏移, 原 3 字节, 新 3 字节, 说明)
 PATCHES = [
@@ -62,7 +62,7 @@ def main():
           % (s, c, hashlib.md5(d).hexdigest()))
 
     # 与原版差异段统计
-    orig = open(r'D:/Games/SFC/Yokoyama Mitsuteru Sangokushi (Japan) (Rev 1).sfc', 'rb').read()
+    orig = open(r'D:/Game/SFC/Yokoyama Mitsuteru Sangokushi (Japan) (Rev 1).sfc', 'rb').read()
     segs, i, n = [], 0, len(d)
     while i < n:
         if orig[i] != d[i]:

@@ -12,7 +12,7 @@
 import sys
 
 ROM = open(sys.argv[1] if len(sys.argv) > 1 else
-           r'D:/Games/SFC/Sangokushi1_Balance_v8.8.sfc', 'rb').read()
+           r'D:/Game/SFC/Sangokushi1_Balance_v8.8.sfc', 'rb').read()
 WRAM = bytearray(0x20000)          # $00:0000-$00:FFFF + 少量余量
 
 

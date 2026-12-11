@@ -17,7 +17,7 @@ sys.path.insert(0, r'C:\Users\Smart\WorkBuddy\2026-12-06-09-11-09\.workbuddy\tmp
 from sangokushi import fix_checksum, checksum_state, make_ips, apply_ips
 import build_sort_shim as B
 
-OUT = r'D:/Games/SFC'
+OUT = r'D:/Game/SFC'
 IPS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'patches', 'balance')
 
 SHIM_FILE = 0xC3430          # bank $18 addr $B430

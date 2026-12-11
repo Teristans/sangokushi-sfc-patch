@@ -39,7 +39,7 @@ v9.1 两段式
 import hashlib
 import os
 
-BASE = r'D:/Games/SFC'
+BASE = r'D:/Game/SFC'
 SHIM1_FILE = 0xC3500          # $18:B500
 SHIM2_FILE = 0xC3600          # $18:B600
 SHIM_BANK = 0x18

@@ -93,13 +93,13 @@ def patch(src, orig, dst, cell, d9, tag):
 
 
 def main():
-    JP_SRC = r'D:/Games/SFC/Sangokushi1_Balance_v8.2.sfc'
-    CT_SRC = r'D:/Games/SFC/Sangokushi1_CHT_Balance_v8.2.sfc'
-    JP_OUT = r'D:/Games/SFC/Sangokushi1_Balance_v8.6.sfc'
-    CT_OUT = r'D:/Games/SFC/Sangokushi1_CHT_Balance_v8.6.sfc'
+    JP_SRC = r'D:/Game/SFC/Sangokushi1_Balance_v8.2.sfc'
+    CT_SRC = r'D:/Game/SFC/Sangokushi1_CHT_Balance_v8.2.sfc'
+    JP_OUT = r'D:/Game/SFC/Sangokushi1_Balance_v8.6.sfc'
+    CT_OUT = r'D:/Game/SFC/Sangokushi1_CHT_Balance_v8.6.sfc'
 
-    JP_ORIG = r'D:/Games/SFC/Yokoyama Mitsuteru Sangokushi (Japan) (Rev 1).sfc'
-    CT_ORIG = r'D:/Games/SFC/横山光辉三国志 (繁) (v1.2)(混沌星辰)(8Mb).sfc'
+    JP_ORIG = r'D:/Game/SFC/Yokoyama Mitsuteru Sangokushi (Japan) (Rev 1).sfc'
+    CT_ORIG = r'D:/Game/SFC/横山光辉三国志 (繁) (v1.2)(混沌星辰)(8Mb).sfc'
     jp, jp_ips, jp_s = patch(JP_SRC, JP_ORIG, JP_OUT, 0x70E3, 0xD9FD, 'JP ')
     ct, ct_ips, ct_s = patch(CT_SRC, CT_ORIG, CT_OUT, 0x70D3, 0xD9F8, 'CHT')
 
