@@ -298,6 +298,25 @@ def build_stage1():
     a.ora_i(0x0063)                                   # 忠诚 = 99
     a.sta_lx(0x7E0808)
 
+    # ★ 第四次修复：清受者单挑槽的战死标记 bit15。
+    #   $EA1A 的 `STA $03DE,X |= $8000` 在 hook 之前已把受者槽标记成战死，
+    #   diag_slot 实测：正常时 $03E0=$0095(bit15=0)，归顺后 $03E0=$8095(bit15=1)，
+    #   正是「头像先黑 + 不进名册」的元凶。原生归顺保持 bit15=0，这里补上。
+    #   受者 ID 在 S_ID；槽0=$03DE、槽1=$03E0，按低15位匹配定位。
+    a.lda_l(0x7E03DE)
+    a.and_i(0x7FFF)
+    a.cmp_l(S_ID)
+    a.cj(0xD0, 'clr_s1', 'BNE clr_s1 (受者不在槽0)')
+    a.lda_l(0x7E03DE)                                 # 受者在槽0 → 清 bit15
+    a.and_i(0x7FFF)
+    a.sta_l(0x7E03DE)
+    a.br(0x80, 'clr_done', 'BRA clr_done')
+    a.label('clr_s1')
+    a.lda_l(0x7E03E0)                                 # 受者在槽1 → 清 bit15
+    a.and_i(0x7FFF)
+    a.sta_l(0x7E03E0)
+    a.label('clr_done')
+
     a.lda_i(MAGIC)
     a.sta_l(S_MAGIC)
 

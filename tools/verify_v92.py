@@ -87,6 +87,7 @@ def main():
     assert r8(rec(7) + 8) == 0x63 and r8(rec(7) + 9) == 0x48, '忠诚 99 / 人德保留'
     assert r16(S_MSG) == MSG_SURR, '消息应为降参 $0141，实际 $%04X' % r16(S_MSG)
     assert r16(S_MAGIC) == MAGIC, '应置标记（供 stage2 灭亡势力）'
+    assert (r16(0x03DE) & 0x8000) == 0, '受者槽0 bit15 战死标记应被清除'
     print('  ✓ 通过\n')
 
     print('=== 用例2：该势力还有一名在世同伴 → 照原样处死、弹全灭 ===')
