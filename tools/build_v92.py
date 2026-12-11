@@ -132,8 +132,9 @@ class Asm:
     def cmp_l(self, a):   self.emit('CMP $%06X' % a, 0xCF, a & 0xFF, (a >> 8) & 0xFF, a >> 16)
     def stz_l(self, a):   self.emit('STZ $%06X' % a, 0x9C, a & 0xFF, (a >> 8) & 0xFF, a >> 16)
     def ldx_i(self, v):   self.emit('LDX #$%04X' % v, 0xA2, v & 0xFF, v >> 8)
-    def ldx_l(self, a):   self.emit('LDX $%06X' % a, 0xAE, a & 0xFF, (a >> 8) & 0xFF, a >> 16)
-    def stx_l(self, a):   self.emit('STX $%06X' % a, 0x8E, a & 0xFF, (a >> 8) & 0xFF, a >> 16)
+    # 注意：65816 没有 LDX long/STX long。此前这里的 stx_l/ldx_l 用
+    # 0x8E/0xAE + 3 字节地址生成了非法指令（真实 CPU 按 abs 只吃 2 字节），
+    # 是 v9.2 实机卡死的根因。已改用 STA/LDA long + TAX 中转，见 build_stage1。
     def ldy_i(self, v):   self.emit('LDY #$%04X' % v, 0xA0, v & 0xFF, v >> 8)
     def cpx_i(self, v):   self.emit('CPX #$%04X' % v, 0xE0, v & 0xFF, v >> 8)
     def cpy_i(self, v):   self.emit('CPY #$%04X' % v, 0xC0, v & 0xFF, v >> 8)
@@ -230,7 +231,10 @@ def build_stage1():
     a.cj(0xF0, 'fail', 'BEQ fail (对手空)')
     rec_off(a)
     a.op(0xAA)                                        # TAX
-    a.stx_l(S_WOFF)
+    # ★ 修复卡死：65816 无 STX long/LDX long。原 stx/ldx_l 用 0x8E/0xAE + 4 字节，
+    #   真实 CPU 按 STX/LDX abs(3字节) 解码，多出的 bank 字节被当作下一条操作码 -> 跑飞。
+    #   TAX 后 A==X，直接 STA long 保存；后面用 LDA long + TAX 恢复。
+    a.sta_l(S_WOFF)                                   # A(=22*胜者ID) 存入 S_WOFF（合法 8F）
     a.lda_lx(0x7E0800)
     a.and_i(0x000F)
     a.cmp_l(S_PF)
@@ -238,7 +242,8 @@ def build_stage1():
     a.lda_lx(0x7E0800)
     a.and_i(0x00FF)                                   # 只取 +0 这个字节
     a.sta_l(S_W0)
-    a.ldx_l(S_WOFF)
+    a.lda_l(S_WOFF)                                   # 合法 AF；A 随后被下面 LDA 覆盖
+    a.op(0xAA)                                        # TAX：X = 胜者记录偏移
     a.lda_lx(0x7E0801)
     a.and_i(0x00FF)                                   # 只取 +1 这个字节
     a.sta_l(S_W1)

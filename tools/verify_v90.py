@@ -116,29 +116,35 @@ class CPU:
                 v = self.c[self.pc] if self.m8 else (self.c[self.pc] | (self.c[self.pc + 1] << 8))
                 self.pc += 1 if self.m8 else 2
                 self.adc(v, 8 if self.m8 else 16)
-            elif op == 0xAF or op == 0xBF or op == 0xAC or op == 0xAE:
+            elif op == 0xAF or op == 0xBF or op == 0xAC:
                 a = self.c[self.pc] | (self.c[self.pc + 1] << 8) | (self.c[self.pc + 2] << 16)
                 self.pc += 3
                 if op == 0xBF: a += self.x
                 if op == 0xAF or op == 0xBF:
                     self.a = r16(a) if not self.m8 else r8(a)
                     self.setz(self.a, 8 if self.m8 else 16)
-                elif op == 0xAC:
+                else:
                     self.y = r16(a) if not self.x8 else r8(a)
                     self.setz(self.y, 8 if self.x8 else 16)
-                else:
-                    self.x = r16(a) if not self.x8 else r8(a)
-                    self.setz(self.x, 8 if self.x8 else 16)
-            elif op in (0x8F, 0x9F, 0x8E):
+            elif op == 0xAE:
+                # 真实 65816：AE = LDX abs（2 字节地址），没有 LDX long。
+                a = self.c[self.pc] | (self.c[self.pc + 1] << 8)
+                self.pc += 2
+                self.x = r16(a) if not self.x8 else r8(a)
+                self.setz(self.x, 8 if self.x8 else 16)
+            elif op in (0x8F, 0x9F):
                 a = self.c[self.pc] | (self.c[self.pc + 1] << 8) | (self.c[self.pc + 2] << 16)
                 self.pc += 3
                 if op == 0x9F: a += self.x
-                if op == 0x8E:
-                    if self.x8: w8(a, self.x)
-                    else: w16(a, self.x)
-                else:
-                    if self.m8: w8(a, self.a)
-                    else: w16(a, self.a)
+                # 两种都是 STA（写 A）：8F=STA long, 9F=STA long,X
+                if self.m8: w8(a, self.a)
+                else: w16(a, self.a)
+            elif op == 0x8E:
+                # 真实 65816：8E = STX abs（2 字节地址），没有 STX long。
+                a = self.c[self.pc] | (self.c[self.pc + 1] << 8)
+                self.pc += 2
+                if self.x8: w8(a, self.x)
+                else: w16(a, self.x)
             elif op == 0x9C:
                 a = self.c[self.pc] | (self.c[self.pc + 1] << 8) | (self.c[self.pc + 2] << 16)
                 self.pc += 3
